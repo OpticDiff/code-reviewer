@@ -39,10 +39,12 @@ func (p *Provider) SetTemperature(t float32) { p.temperature = &t }
 // model's own default in effect. It takes precedence over SetTemperature.
 func (p *Provider) OmitTemperature() { p.omitTemp = true }
 
-// EnableResponseSchema makes the review call send ReviewResponseSchema, so the
-// API constrains the answer to the shape the built-in review prompt asks for.
-// The summary and explain calls never carry it. Leave it off when the system
-// prompt defines a different output shape, such as a custom prompt does.
+// EnableResponseSchema makes the review call send ReviewResponseSchema for
+// Gemini models, so the API constrains the answer to the shape the built-in
+// review prompt asks for. Non-Gemini models (e.g., Model Garden) rely on
+// prompt-instructed JSON. The summary and explain calls never carry it. Leave
+// it off when the system prompt defines a different output shape, such as a
+// custom prompt does.
 func (p *Provider) EnableResponseSchema() { p.schema = true }
 
 // SetThinkingLevel makes every request carry a ThinkingConfig with the given
@@ -117,7 +119,7 @@ func NewProvider(ctx context.Context, project, location, modelName, proxyURL str
 // Review sends a diff to the model for review and returns structured findings.
 func (p *Provider) Review(ctx context.Context, systemPrompt, userPrompt string) (*ReviewResult, error) {
 	var schema *genai.Schema
-	if p.schema {
+	if p.schema && isGeminiModel(p.modelName) {
 		schema = ReviewResponseSchema()
 	}
 	text, usage, truncated, err := p.generateWithSchema(ctx, systemPrompt, userPrompt, schema)
@@ -143,10 +145,11 @@ func (p *Provider) generateRaw(ctx context.Context, systemPrompt, userPrompt str
 	return p.generateWithSchema(ctx, systemPrompt, userPrompt, nil)
 }
 
-// generateWithSchema is generateRaw with an optional response schema. A schema
-// requires the JSON MIME type, which is then sent whatever the model's name.
-// No tools and no tool config are ever set: the answer is plain constrained
-// text, so the model has no function to call (see agentResponseSchema for the
+// generateWithSchema is generateRaw with an optional response schema.
+// Both ResponseMIMEType and ResponseSchema are sent only for Gemini models;
+// non-Gemini Model Garden models rely on prompt-instructed JSON. No tools and
+// no tool config are ever set: the answer is plain constrained text, so the
+// model has no function to call (see agentResponseSchema for the
 // MALFORMED_FUNCTION_CALL case this avoids).
 func (p *Provider) generateWithSchema(ctx context.Context, systemPrompt, userPrompt string, schema *genai.Schema) (string, *TokenUsage, bool, error) {
 	config := &genai.GenerateContentConfig{
@@ -155,13 +158,12 @@ func (p *Provider) generateWithSchema(ctx context.Context, systemPrompt, userPro
 		ThinkingConfig:    p.thinking,
 	}
 
-	// Gemini models support native JSON mode (without schema constraint for flexibility).
+	// Gemini models support native JSON mode and optional response schema.
 	if isGeminiModel(p.modelName) {
 		config.ResponseMIMEType = "application/json"
-	}
-	if schema != nil {
-		config.ResponseMIMEType = "application/json"
-		config.ResponseSchema = schema
+		if schema != nil {
+			config.ResponseSchema = schema
+		}
 	}
 
 	var result *genai.GenerateContentResponse
@@ -202,7 +204,9 @@ func (p *Provider) generateWithSchema(ctx context.Context, systemPrompt, userPro
 
 // UsageFromMetadata converts the usage metadata of a genai response. It
 // returns nil when the response carried none. The cached-content count is a
-// subset of the prompt count; absent counts are zero.
+// subset of InputTokens, and ThoughtsTokenCount is included in OutputTokens
+// (CandidatesTokenCount + ThoughtsTokenCount) to match OpenAI-compatible
+// endpoints and Candela; absent counts are zero.
 func UsageFromMetadata(m *genai.GenerateContentResponseUsageMetadata) *TokenUsage {
 	if m == nil {
 		return nil
@@ -210,7 +214,7 @@ func UsageFromMetadata(m *genai.GenerateContentResponseUsageMetadata) *TokenUsag
 	return &TokenUsage{
 		InputTokens:       int64(m.PromptTokenCount),
 		CachedInputTokens: int64(m.CachedContentTokenCount),
-		OutputTokens:      int64(m.CandidatesTokenCount),
+		OutputTokens:      int64(m.CandidatesTokenCount) + int64(m.ThoughtsTokenCount),
 		ThinkingTokens:    int64(m.ThoughtsTokenCount),
 		TotalTokens:       int64(m.TotalTokenCount),
 	}

@@ -218,7 +218,7 @@ classDiagram
 
 - Uses `genai.Client` with `BackendVertexAI` and Application Default Credentials
 - Supports optional proxy URL (routed via `HTTPOptions.BaseURL`)
-- On Vertex AI with the built-in prompt: the review call sends a response schema (`model.ReviewResponseSchema`) and the JSON MIME type, so the API constrains the output to the shape `parseReviewJSON` reads. `response_schema: false` turns it off, and a `custom_prompt` never gets it (its output shape is its own). The summary, explain and intent calls send no schema
+- On Vertex AI with Gemini models and the built-in prompt: the review call sends a response schema (`model.ReviewResponseSchema`) and the JSON MIME type, so the API constrains the output to the shape `parseReviewJSON` reads. `response_schema: false` turns it off, and a `custom_prompt` never gets it (its output shape is its own). The summary, explain and intent calls send no schema
 - For non-Gemini models (Claude, Mistral via Model Garden): relies on prompt-instructed JSON
 - Temperature defaults to 0.2 for consistent reviews (configurable; `use_temperature: false` omits it so the model default applies)
 - Sends no thinking config unless `thinking_level` is set; then every generation request (review, summary, explain, consensus, agent loop) carries it unchanged
@@ -610,7 +610,7 @@ Full `ReviewResult` struct serialized with `json.MarshalIndent`:
 }
 ```
 
-`usage` sums every model call of the run (review chunks, the intent pass and the agent loop); the audit log carries the same object. All five keys are always present, zero when the provider does not report a count. `cached_input_tokens` is a subset of `input_tokens`, the part of the prompt the provider served from a cache; `input_tokens` is not reduced by it, so a caller that prices a run bills `input_tokens - cached_input_tokens` at the full input rate and `cached_input_tokens` at the cached rate. `thinking_tokens` counts reasoning tokens. A Vertex AI response reports them apart from `output_tokens` (they are part of `total_tokens`); an OpenAI-compatible response reports them as part of `output_tokens`.
+`usage` sums every model call of the run (review chunks, the intent pass and the agent loop); the audit log carries the same object. All five keys are always present, zero when the provider does not report a count. `cached_input_tokens` is a subset of `input_tokens`, the part of the prompt the provider served from a cache; `input_tokens` is not reduced by it, so a caller that prices a run bills `input_tokens - cached_input_tokens` at the full input rate and `cached_input_tokens` at the cached rate. `thinking_tokens` is a subset of `output_tokens` across both transports (`candidatesTokenCount + thoughtsTokenCount` on Vertex AI, matching OpenAI-compatible endpoints and Candela).
 
 ### SARIF 2.1.0 (`--sarif <path>`) & GitLab SAST (`--sast <path>`)
 

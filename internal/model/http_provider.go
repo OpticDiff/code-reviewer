@@ -141,7 +141,7 @@ type chatUsage struct {
 
 // cachedTokens returns usage.prompt_tokens_details.cached_tokens, or 0.
 func (u *chatUsage) cachedTokens() int64 {
-	if u.PromptTokensDetails == nil {
+	if u == nil || u.PromptTokensDetails == nil {
 		return 0
 	}
 	return u.PromptTokensDetails.CachedTokens
@@ -149,7 +149,7 @@ func (u *chatUsage) cachedTokens() int64 {
 
 // reasoningTokens returns usage.completion_tokens_details.reasoning_tokens, or 0.
 func (u *chatUsage) reasoningTokens() int64 {
-	if u.CompletionTokensDetails == nil {
+	if u == nil || u.CompletionTokensDetails == nil {
 		return 0
 	}
 	return u.CompletionTokensDetails.ReasoningTokens

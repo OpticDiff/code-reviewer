@@ -37,11 +37,11 @@ type Finding struct {
 // InputTokens still counts every prompt token, so a consumer that ignores the
 // field sees the same numbers as before.
 //
-// ThinkingTokens counts the reasoning ("thinking") tokens the provider
-// reports. Where it sits in the other counts follows the transport: a Vertex
-// AI response reports it apart from OutputTokens and includes it in
-// TotalTokens, while an OpenAI-compatible response reports it as part of
-// OutputTokens. Both fields are zero when the provider does not report them.
+// ThinkingTokens is a subset of OutputTokens: the reasoning ("thinking")
+// tokens the provider reports, matching OpenAI-compatible endpoints and
+// Candela. On Vertex AI, OutputTokens is candidatesTokenCount +
+// thoughtsTokenCount. Both fields are zero when the provider does not report
+// them.
 type TokenUsage struct {
 	InputTokens       int64 `json:"input_tokens"`
 	CachedInputTokens int64 `json:"cached_input_tokens"`

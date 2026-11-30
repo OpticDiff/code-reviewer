@@ -523,16 +523,6 @@ func (r *Reviewer) Run(ctx context.Context) (int, error) {
 		}
 	}
 
-	if totalUsage.TotalTokens > 0 {
-		slog.Info("token usage",
-			"input", totalUsage.InputTokens,
-			"cached_input", totalUsage.CachedInputTokens,
-			"output", totalUsage.OutputTokens,
-			"thinking", totalUsage.ThinkingTokens,
-			"total", totalUsage.TotalTokens,
-		)
-	}
-
 	// Step 5: Validate line references.
 	allFindings = ValidateFindings(allFindings, diffs)
 
@@ -579,6 +569,16 @@ func (r *Reviewer) Run(ctx context.Context) (int, error) {
 		}
 	}
 skipAgent:
+
+	if totalUsage.TotalTokens > 0 {
+		slog.Info("token usage",
+			"input", totalUsage.InputTokens,
+			"cached_input", totalUsage.CachedInputTokens,
+			"output", totalUsage.OutputTokens,
+			"thinking", totalUsage.ThinkingTokens,
+			"total", totalUsage.TotalTokens,
+		)
+	}
 
 	// Step 5c: Store fresh findings in cache.
 	if r.cache != nil && cacheKeys != nil {

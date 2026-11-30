@@ -47,7 +47,7 @@ func TestProvider_ReviewReadsCachedAndThinkingTokens(t *testing.T) {
 		{
 			name:  "present",
 			usage: `{"promptTokenCount":1000,"cachedContentTokenCount":800,"candidatesTokenCount":50,"thoughtsTokenCount":300,"totalTokenCount":1350}`,
-			want:  &TokenUsage{InputTokens: 1000, CachedInputTokens: 800, OutputTokens: 50, ThinkingTokens: 300, TotalTokens: 1350},
+			want:  &TokenUsage{InputTokens: 1000, CachedInputTokens: 800, OutputTokens: 350, ThinkingTokens: 300, TotalTokens: 1350},
 		},
 		{
 			name:  "absent fields are zero",
@@ -81,7 +81,7 @@ func TestUsageFromMetadata_SummedAcrossCalls(t *testing.T) {
 	} {
 		total.Add(UsageFromMetadata(m))
 	}
-	want := TokenUsage{InputTokens: 220, CachedInputTokens: 180, OutputTokens: 22, ThinkingTokens: 12, TotalTokens: 254}
+	want := TokenUsage{InputTokens: 220, CachedInputTokens: 180, OutputTokens: 34, ThinkingTokens: 12, TotalTokens: 254}
 	if total != want {
 		t.Errorf("sum = %+v, want %+v", total, want)
 	}

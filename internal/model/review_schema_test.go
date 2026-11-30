@@ -92,10 +92,15 @@ func TestReviewResponseSchema_MatchesFinding(t *testing.T) {
 	if len(item.PropertyOrdering) != len(item.Properties) {
 		t.Errorf("property ordering %v does not list every property %v", item.PropertyOrdering, keys(item.Properties))
 	}
+	seenOrder := map[string]bool{}
 	for _, name := range item.PropertyOrdering {
 		if _, ok := item.Properties[name]; !ok {
 			t.Errorf("property ordering lists unknown %q", name)
 		}
+		if seenOrder[name] {
+			t.Errorf("property ordering lists duplicate %q", name)
+		}
+		seenOrder[name] = true
 	}
 }
 
@@ -181,7 +186,7 @@ func TestParseReviewJSON_SchemaShapedAndFreeText(t *testing.T) {
 }
 
 // requestRecorder serves a canned review and keeps the request bodies.
-func requestRecorder(t *testing.T, response string) (*Provider, *[]map[string]any) {
+func requestRecorder(t *testing.T, modelName, response string) (*Provider, *[]map[string]any) {
 	t.Helper()
 	var bodies []map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -201,7 +206,7 @@ func requestRecorder(t *testing.T, response string) (*Provider, *[]map[string]an
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &Provider{client: client, modelName: "some-model"}, &bodies
+	return &Provider{client: client, modelName: modelName}, &bodies
 }
 
 func generationConfig(t *testing.T, body map[string]any) map[string]any {
@@ -215,8 +220,8 @@ func generationConfig(t *testing.T, body map[string]any) map[string]any {
 
 func TestProvider_ReviewRequestSchema(t *testing.T) {
 	const reply = `{"summary":"ok","findings":[]}`
-	t.Run("on: the review call carries the schema and the JSON MIME type", func(t *testing.T) {
-		p, bodies := requestRecorder(t, reply)
+	t.Run("on: Gemini review call carries the schema and the JSON MIME type", func(t *testing.T) {
+		p, bodies := requestRecorder(t, "gemini-2.5-flash", reply)
 		p.EnableResponseSchema()
 		if _, err := p.Review(context.Background(), "sys", "user"); err != nil {
 			t.Fatal(err)
@@ -246,10 +251,25 @@ func TestProvider_ReviewRequestSchema(t *testing.T) {
 		}
 	})
 
+	t.Run("on: non-Gemini model keeps no schema and no MIME type", func(t *testing.T) {
+		p, bodies := requestRecorder(t, "claude-sonnet-4", reply)
+		p.EnableResponseSchema()
+		if _, err := p.Review(context.Background(), "sys", "user"); err != nil {
+			t.Fatal(err)
+		}
+		cfg := generationConfig(t, (*bodies)[0])
+		if _, ok := cfg["responseSchema"]; ok {
+			t.Errorf("responseSchema sent for non-Gemini model: %v", cfg["responseSchema"])
+		}
+		if _, ok := cfg["responseMimeType"]; ok {
+			t.Errorf("responseMimeType sent for non-Gemini model: %v", cfg["responseMimeType"])
+		}
+	})
+
 	t.Run("on: the main call cannot hit a function-call failure", func(t *testing.T) {
 		// MALFORMED_FUNCTION_CALL needs tools or a tool config in the request;
 		// the review call sets neither.
-		p, bodies := requestRecorder(t, reply)
+		p, bodies := requestRecorder(t, "gemini-2.5-flash", reply)
 		p.EnableResponseSchema()
 		if _, err := p.Review(context.Background(), "sys", "user"); err != nil {
 			t.Fatal(err)
@@ -265,8 +285,8 @@ func TestProvider_ReviewRequestSchema(t *testing.T) {
 		}
 	})
 
-	t.Run("off: no schema, and a non-Gemini name keeps no MIME type", func(t *testing.T) {
-		p, bodies := requestRecorder(t, reply)
+	t.Run("off: Gemini keeps JSON MIME type without schema; non-Gemini keeps neither", func(t *testing.T) {
+		p, bodies := requestRecorder(t, "gemini-2.5-flash", reply)
 		if _, err := p.Review(context.Background(), "sys", "user"); err != nil {
 			t.Fatal(err)
 		}
@@ -274,13 +294,25 @@ func TestProvider_ReviewRequestSchema(t *testing.T) {
 		if _, ok := cfg["responseSchema"]; ok {
 			t.Errorf("responseSchema sent while off: %v", cfg["responseSchema"])
 		}
-		if _, ok := cfg["responseMimeType"]; ok {
-			t.Errorf("responseMimeType sent while off: %v", cfg["responseMimeType"])
+		if cfg["responseMimeType"] != "application/json" {
+			t.Errorf("responseMimeType = %v, want application/json", cfg["responseMimeType"])
+		}
+
+		p2, bodies2 := requestRecorder(t, "claude-sonnet-4", reply)
+		if _, err := p2.Review(context.Background(), "sys", "user"); err != nil {
+			t.Fatal(err)
+		}
+		cfg2 := generationConfig(t, (*bodies2)[0])
+		if _, ok := cfg2["responseSchema"]; ok {
+			t.Errorf("responseSchema sent while off: %v", cfg2["responseSchema"])
+		}
+		if _, ok := cfg2["responseMimeType"]; ok {
+			t.Errorf("responseMimeType sent while off: %v", cfg2["responseMimeType"])
 		}
 	})
 
 	t.Run("on: summary and explain calls never carry it", func(t *testing.T) {
-		p, bodies := requestRecorder(t, `{"intent":"x"}`)
+		p, bodies := requestRecorder(t, "gemini-2.5-flash", `{"intent":"x"}`)
 		p.EnableResponseSchema()
 		_, _ = p.Summarize(context.Background(), "sys", "user") // Only the request is under test.
 		_, _, _ = p.Explain(context.Background(), "sys", "user")
@@ -299,7 +331,7 @@ func TestProvider_ReviewRequestSchema(t *testing.T) {
 			`{"summary":"s","findings":[{"file":"a.go","line":1,"severity":"LOW","category":"style","title":"t","body":"b"}]}`,
 			"```json\n{\"summary\":\"s\",\"findings\":[]}\n```",
 		} {
-			p, _ := requestRecorder(t, reply)
+			p, _ := requestRecorder(t, "gemini-2.5-flash", reply)
 			p.EnableResponseSchema()
 			if _, err := p.Review(context.Background(), "sys", "user"); err != nil {
 				t.Errorf("Review(%q): %v", reply, err)
