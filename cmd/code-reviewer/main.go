@@ -111,11 +111,29 @@ func vertexProviderOptions(cfg *config.Config) []func(*model.Provider) {
 	return opts
 }
 
-// useResponseSchema reports whether the Vertex AI review call is constrained
-// with the built-in response schema. A custom prompt defines its own output
-// shape in prose, which a schema for the built-in shape would override, so it
-// omits the schema; --response-schema=false does the same for the built-in
-// prompt (Gemini requests still retain JSON MIME mode in generateWithSchema).
+// httpProviderOptions returns the request settings every --api-url HTTP provider
+// (single model or each consensus model) receives from the configuration.
+func httpProviderOptions(cfg *config.Config) []func(*model.HTTPProvider) {
+	var opts []func(*model.HTTPProvider)
+	if cfg.Temperature != nil {
+		t := float32(*cfg.Temperature)
+		opts = append(opts, func(p *model.HTTPProvider) { p.SetTemperature(t) })
+	}
+	if cfg.DisableTemperature {
+		opts = append(opts, (*model.HTTPProvider).OmitTemperature)
+	}
+	if useResponseSchema(cfg) {
+		opts = append(opts, (*model.HTTPProvider).EnableResponseSchema)
+	}
+	return opts
+}
+
+// useResponseSchema reports whether review calls are constrained with the
+// built-in response schema (on both Vertex AI Gemini and --api-url endpoints).
+// A custom prompt defines its own output shape in prose, which a schema for the
+// built-in shape would override, so it omits the schema; --response-schema=false
+// does the same for the built-in prompt (Gemini requests still retain JSON MIME
+// mode in generateWithSchema).
 func useResponseSchema(cfg *config.Config) bool {
 	if cfg.DisableResponseSchema {
 		return false
@@ -177,17 +195,15 @@ func run(ctx, initCtx context.Context) (int, error) {
 		)
 		if cfg.APIURL != "" {
 			slog.Info("using HTTP providers for consensus", "api_url", cfg.APIURL)
+			httpOpts := httpProviderOptions(cfg)
 			providers := make([]model.ReviewProvider, 0, len(cfg.Models))
 			for _, m := range cfg.Models {
 				p, err := model.NewHTTPProvider(cfg.APIURL, cfg.APIKey, m)
 				if err != nil {
 					return 0, &config.InfraError{Err: fmt.Errorf("creating HTTP provider for %s: %w", m, err)}
 				}
-				if cfg.Temperature != nil {
-					p.SetTemperature(float32(*cfg.Temperature))
-				}
-				if cfg.DisableTemperature {
-					p.OmitTemperature()
+				for _, opt := range httpOpts {
+					opt(p)
 				}
 				providers = append(providers, p)
 			}
@@ -206,11 +222,8 @@ func run(ctx, initCtx context.Context) (int, error) {
 		if err != nil {
 			return 0, &config.InfraError{Err: fmt.Errorf("creating HTTP provider: %w", err)}
 		}
-		if cfg.Temperature != nil {
-			provider.SetTemperature(float32(*cfg.Temperature))
-		}
-		if cfg.DisableTemperature {
-			provider.OmitTemperature()
+		for _, opt := range httpProviderOptions(cfg) {
+			opt(provider)
 		}
 		modelProvider = provider
 	} else {
