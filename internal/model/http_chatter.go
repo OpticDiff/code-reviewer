@@ -58,11 +58,16 @@ func (c *HTTPChatter) Chat(ctx context.Context, history []*genai.Content, config
 		temp = &t
 	}
 
+	var rf *chatResponseFormat
+	if c.provider.schema {
+		rf = responseFormatFromGenaiConfig(config)
+	}
+
 	reqBody := chatRequest{
 		Model:          c.provider.modelName,
 		Messages:       messages,
 		Temperature:    temp,
-		ResponseFormat: responseFormatFromGenaiConfig(config),
+		ResponseFormat: rf,
 	}
 
 	payload, err := json.Marshal(reqBody)

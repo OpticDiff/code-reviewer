@@ -5,11 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/OpticDiff/code-reviewer/internal/retry"
 	pkgmodel "github.com/OpticDiff/code-reviewer/pkg/model"
 	"github.com/OpticDiff/code-reviewer/pkg/repair"
+	"golang.org/x/oauth2/google"
 	"google.golang.org/genai"
 )
 
@@ -116,6 +118,11 @@ func NewProvider(ctx context.Context, project, location, modelName, proxyURL str
 		Backend:  genai.BackendVertexAI,
 	}
 	if proxyURL != "" {
+		adcClient, err := google.DefaultClient(ctx, "https://www.googleapis.com/auth/cloud-platform")
+		if err != nil {
+			return nil, fmt.Errorf("creating Vertex AI HTTP client: %w", err)
+		}
+		clientCfg.HTTPClient = newNoRedirectClient(adcClient)
 		clientCfg.HTTPOptions = genai.HTTPOptions{BaseURL: proxyURL}
 	}
 
@@ -129,6 +136,20 @@ func NewProvider(ctx context.Context, project, location, modelName, proxyURL str
 		modelName: modelName,
 		proxied:   proxyURL != "",
 	}, nil
+}
+
+// newNoRedirectClient clones hc with a CheckRedirect policy that refuses HTTP
+// redirects so proxy attribution and trace headers are never forwarded to an
+// unvalidated destination.
+func newNoRedirectClient(hc *http.Client) *http.Client {
+	if hc == nil {
+		hc = &http.Client{}
+	}
+	clone := *hc
+	clone.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
+		return fmt.Errorf("redirects are not followed for model API calls")
+	}
+	return &clone
 }
 
 // Review sends a diff to the model for review and returns structured findings.

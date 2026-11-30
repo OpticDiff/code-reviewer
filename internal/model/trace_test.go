@@ -156,3 +156,37 @@ func TestVertexProvider_TraceHeadersOnlyWhenProxied(t *testing.T) {
 			directHdrs.Get("Traceparent"), directHdrs.Get("X-Session-Id"))
 	}
 }
+
+func TestVertexProvider_BlocksRedirectWithTraceHeaders(t *testing.T) {
+	destHit := false
+	dest := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		destHit = true
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer dest.Close()
+
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, dest.URL, http.StatusFound)
+	}))
+	defer proxy.Close()
+
+	client, err := genai.NewClient(context.Background(), &genai.ClientConfig{
+		Backend:     genai.BackendGeminiAPI,
+		APIKey:      "k",
+		HTTPClient:  newNoRedirectClient(proxy.Client()),
+		HTTPOptions: genai.HTTPOptions{BaseURL: proxy.URL},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := &Provider{client: client, modelName: "gemini-2.5-flash", proxied: true}
+	p.SetTraceMetadata(NewTraceMetadata("mr-1", "security", true))
+
+	_, err = p.Review(WithReviewPhase(context.Background(), "chunk"), "sys", "diff")
+	if err == nil || !strings.Contains(err.Error(), "redirects are not followed") {
+		t.Fatalf("expected redirect block error, got %v", err)
+	}
+	if destHit {
+		t.Error("redirect target must never be contacted with trace headers")
+	}
+}

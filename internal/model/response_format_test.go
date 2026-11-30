@@ -161,6 +161,7 @@ func TestHTTPChatter_ResponseFormat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	p.EnableResponseSchema()
 	chatter := NewHTTPChatter(p)
 	hist := []*genai.Content{genai.NewContentFromText("hello", genai.RoleUser)}
 
@@ -192,6 +193,21 @@ func TestHTTPChatter_ResponseFormat(t *testing.T) {
 		t.Fatalf("plain chat: %v", err)
 	}
 
+	// 4. DisableResponseSchema (--response-schema=false) -> omitted even with ResponseSchema set
+	pDisabled, err := NewHTTPProvider(srv.URL+"/v1", "k", "gpt-4o")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewHTTPChatter(pDisabled).Chat(context.Background(), hist, &genai.GenerateContentConfig{
+		ResponseMIMEType: "application/json",
+		ResponseSchema: &genai.Schema{
+			Type:       genai.TypeObject,
+			Properties: map[string]*genai.Schema{"action": {Type: genai.TypeString}},
+		},
+	}); err != nil {
+		t.Fatalf("schema-disabled chat: %v", err)
+	}
+
 	if rf0 := captured[0]["response_format"].(map[string]any); rf0["type"] != "json_schema" {
 		t.Errorf("request[0].response_format.type = %v, want json_schema", rf0["type"])
 	}
@@ -200,5 +216,8 @@ func TestHTTPChatter_ResponseFormat(t *testing.T) {
 	}
 	if _, exists := captured[2]["response_format"]; exists {
 		t.Errorf("request[2] must omit response_format, got %v", captured[2]["response_format"])
+	}
+	if _, exists := captured[3]["response_format"]; exists {
+		t.Errorf("request[3] must omit response_format when EnableResponseSchema is false, got %v", captured[3]["response_format"])
 	}
 }
