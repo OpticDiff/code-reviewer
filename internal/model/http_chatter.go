@@ -146,10 +146,18 @@ func (c *HTTPChatter) Chat(ctx context.Context, history []*genai.Content, config
 		},
 	}
 	if chatResp.Usage != nil {
+		// OpenAI CompletionTokens already includes reasoning_tokens; store the
+		// non-thinking portion in CandidatesTokenCount so UsageFromMetadata
+		// (CandidatesTokenCount + ThoughtsTokenCount) recovers CompletionTokens
+		// without double-counting.
+		reasoning := chatResp.Usage.reasoningTokens()
+		candidates := max(chatResp.Usage.CompletionTokens-reasoning, 0)
 		genaiResp.UsageMetadata = &genai.GenerateContentResponseUsageMetadata{
-			PromptTokenCount:     int32(chatResp.Usage.PromptTokens),
-			CandidatesTokenCount: int32(chatResp.Usage.CompletionTokens),
-			TotalTokenCount:      int32(chatResp.Usage.TotalTokens),
+			PromptTokenCount:        int32(chatResp.Usage.PromptTokens),
+			CachedContentTokenCount: int32(chatResp.Usage.cachedTokens()),
+			CandidatesTokenCount:    int32(candidates),
+			ThoughtsTokenCount:      int32(reasoning),
+			TotalTokenCount:         int32(chatResp.Usage.TotalTokens),
 		}
 	}
 
