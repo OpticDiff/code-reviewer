@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
@@ -27,12 +28,33 @@ type Chatter interface {
 type GenaiChatter struct {
 	Client    *genai.Client
 	ModelName string
+	Trace     *providermodel.TraceMetadata
 }
 
 // Chat sends a multi-turn conversation to the model.
 func (g *GenaiChatter) Chat(ctx context.Context, history []*genai.Content, config *genai.GenerateContentConfig) (*genai.GenerateContentResponse, error) {
 	var result *genai.GenerateContentResponse
 	var genErr error
+
+	callCfg := config
+	if g.Trace != nil {
+		if hdrs := g.Trace.Headers(ctx); len(hdrs) > 0 {
+			var cfgCopy genai.GenerateContentConfig
+			if config != nil {
+				cfgCopy = *config
+			}
+			var httpOptsCopy genai.HTTPOptions
+			if cfgCopy.HTTPOptions != nil {
+				httpOptsCopy = *cfgCopy.HTTPOptions
+			}
+			clonedHeaders := make(http.Header)
+			providermodel.MergeHTTPHeaders(clonedHeaders, httpOptsCopy.Headers)
+			providermodel.MergeHTTPHeaders(clonedHeaders, hdrs)
+			httpOptsCopy.Headers = clonedHeaders
+			cfgCopy.HTTPOptions = &httpOptsCopy
+			callCfg = &cfgCopy
+		}
+	}
 
 	retryOpts := retry.DefaultOptions()
 	retryOpts.RetryIf = func(err error) bool {
@@ -47,7 +69,7 @@ func (g *GenaiChatter) Chat(ctx context.Context, history []*genai.Content, confi
 	}
 
 	if err := retry.Do(ctx, "agent chat", func() error {
-		result, genErr = g.Client.Models.GenerateContent(ctx, g.ModelName, history, config)
+		result, genErr = g.Client.Models.GenerateContent(ctx, g.ModelName, history, callCfg)
 		return genErr
 	}, retryOpts); err != nil {
 		return nil, fmt.Errorf("agent chat: %w", err)
@@ -67,11 +89,11 @@ type AgentConfig struct {
 
 // AgentResult holds the output of the agent refinement loop.
 type AgentResult struct {
-	Findings   []model.Finding    `json:"findings"`
-	Usage      model.TokenUsage   `json:"usage"`
-	Iterations int                `json:"iterations"`
-	ToolCalls  map[string]int     `json:"tool_calls"` // tool name -> call count
-	StopReason string             `json:"stop_reason"` // "done", "budget", "iterations", "timeout", "error", "stable"
+	Findings   []model.Finding  `json:"findings"`
+	Usage      model.TokenUsage `json:"usage"`
+	Iterations int              `json:"iterations"`
+	ToolCalls  map[string]int   `json:"tool_calls"`  // tool name -> call count
+	StopReason string           `json:"stop_reason"` // "done", "budget", "iterations", "timeout", "error", "stable"
 	// Verdicts records, for every finding the loop was given, whether it was
 	// verified, dismissed, or left unverified because the loop did not finish.
 	Verdicts []FindingVerdict `json:"verdicts,omitempty"`

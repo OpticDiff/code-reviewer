@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	pkgmodel "github.com/OpticDiff/code-reviewer/pkg/model"
 	"github.com/OpticDiff/code-reviewer/internal/retry"
+	pkgmodel "github.com/OpticDiff/code-reviewer/pkg/model"
 	"github.com/OpticDiff/code-reviewer/pkg/repair"
 	"google.golang.org/genai"
 )
@@ -26,6 +26,8 @@ type Provider struct {
 	omitTemp    bool                  // true = send no temperature; the model's own default applies.
 	thinking    *genai.ThinkingConfig // nil = send no thinking config.
 	schema      bool                  // true = the review call carries ReviewResponseSchema.
+	proxied     bool                  // true when routed through an explicit proxyURL.
+	trace       *TraceMetadata        // Candela trace/attribution headers (sent only when proxied).
 }
 
 // defaultTemperature is the sampling temperature used for review calls
@@ -51,6 +53,18 @@ func (p *Provider) EnableResponseSchema() { p.schema = true }
 // level (minimal, low, medium or high, case-insensitive). An empty or
 // unrecognized level leaves requests without one.
 func (p *Provider) SetThinkingLevel(level string) { p.thinking = ThinkingConfigFor(level) }
+
+// SetTraceMetadata configures Candela trace/attribution headers (only emitted when proxied).
+func (p *Provider) SetTraceMetadata(m *TraceMetadata) { p.trace = m }
+
+// ProxyTraceMetadata returns the TraceMetadata if requests route via an explicit
+// proxyURL, or nil when calling Vertex AI directly.
+func (p *Provider) ProxyTraceMetadata() *TraceMetadata {
+	if !p.proxied {
+		return nil
+	}
+	return p.trace
+}
 
 // ThinkingConfig returns the thinking config sent with requests, or nil when none is.
 func (p *Provider) ThinkingConfig() *genai.ThinkingConfig { return p.thinking }
@@ -113,6 +127,7 @@ func NewProvider(ctx context.Context, project, location, modelName, proxyURL str
 	return &Provider{
 		client:    client,
 		modelName: modelName,
+		proxied:   proxyURL != "",
 	}, nil
 }
 
@@ -163,6 +178,11 @@ func (p *Provider) generateWithSchema(ctx context.Context, systemPrompt, userPro
 		config.ResponseMIMEType = "application/json"
 		if schema != nil {
 			config.ResponseSchema = schema
+		}
+	}
+	if p.proxied && p.trace != nil {
+		if hdrs := p.trace.Headers(ctx); len(hdrs) > 0 {
+			config.HTTPOptions = &genai.HTTPOptions{Headers: hdrs}
 		}
 	}
 
@@ -229,7 +249,6 @@ func (p *Provider) Close() {
 func isGeminiModel(model string) bool {
 	return strings.HasPrefix(model, "gemini-")
 }
-
 
 func extractText(result *genai.GenerateContentResponse) string {
 	if result == nil || len(result.Candidates) == 0 {

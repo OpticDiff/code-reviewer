@@ -94,6 +94,9 @@ func (c *HTTPChatter) Chat(ctx context.Context, history []*genai.Content, config
 		}
 
 		req.Header.Set("Content-Type", "application/json")
+		if c.provider.trace != nil {
+			MergeHTTPHeaders(req.Header, c.provider.trace.Headers(ctx))
+		}
 		if c.provider.apiKey != "" {
 			req.Header.Set("Authorization", "Bearer "+c.provider.apiKey)
 		} else if c.provider.tokenSource != nil {

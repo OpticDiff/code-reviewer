@@ -128,6 +128,26 @@ func httpProviderOptions(cfg *config.Config) []func(*model.HTTPProvider) {
 	return opts
 }
 
+func buildTraceMetadata(cfg *config.Config) *model.TraceMetadata {
+	if cfg.ProxyURL == "" && cfg.APIURL == "" {
+		return nil
+	}
+	sessionRaw := "local"
+	if cfg.CIMergeRequestID != "" {
+		prefix := "mr"
+		if cfg.Platform == "github" {
+			prefix = "pr"
+		}
+		if cfg.CIProjectID != "" {
+			sessionRaw = prefix + "-" + cfg.CIProjectID + "-" + cfg.CIMergeRequestID
+		} else {
+			sessionRaw = prefix + "-" + cfg.CIMergeRequestID
+		}
+	}
+	isCI := cfg.CIMergeRequestID != "" || os.Getenv("CI") != ""
+	return model.NewTraceMetadata(sessionRaw, cfg.Profile, isCI)
+}
+
 // useResponseSchema reports whether review calls are constrained with the
 // built-in response schema (on both Vertex AI Gemini and --api-url endpoints).
 // A custom prompt defines its own output shape in prose, which a schema for the
@@ -180,6 +200,14 @@ func run(ctx, initCtx context.Context) (int, error) {
 		slog.Warn("thinking level is not sent to --api-url endpoints; ignoring", "thinking_level", cfg.ThinkingLevel)
 	}
 
+	traceMeta := buildTraceMetadata(cfg)
+	vertexOpts := vertexProviderOptions(cfg)
+	httpOpts := httpProviderOptions(cfg)
+	if traceMeta != nil {
+		vertexOpts = append(vertexOpts, func(p *model.Provider) { p.SetTraceMetadata(traceMeta) })
+		httpOpts = append(httpOpts, func(p *model.HTTPProvider) { p.SetTraceMetadata(traceMeta) })
+	}
+
 	if len(cfg.Models) > 1 {
 		// Multi-model consensus mode.
 		threshold := cfg.ConsensusThreshold
@@ -195,7 +223,6 @@ func run(ctx, initCtx context.Context) (int, error) {
 		)
 		if cfg.APIURL != "" {
 			slog.Info("using HTTP providers for consensus", "api_url", cfg.APIURL)
-			httpOpts := httpProviderOptions(cfg)
 			providers := make([]model.ReviewProvider, 0, len(cfg.Models))
 			for _, m := range cfg.Models {
 				p, err := model.NewHTTPProvider(cfg.APIURL, cfg.APIKey, m)
@@ -209,7 +236,7 @@ func run(ctx, initCtx context.Context) (int, error) {
 			}
 			modelProvider = model.NewMultiProviderFromReviewers(providers, threshold)
 		} else {
-			mp, err := model.NewMultiProvider(initCtx, cfg.GCPProject, cfg.GCPLocation, cfg.Models, threshold, cfg.ProxyURL, vertexProviderOptions(cfg)...)
+			mp, err := model.NewMultiProvider(initCtx, cfg.GCPProject, cfg.GCPLocation, cfg.Models, threshold, cfg.ProxyURL, vertexOpts...)
 			if err != nil {
 				return 0, wrapProviderError(err)
 			}
@@ -222,7 +249,7 @@ func run(ctx, initCtx context.Context) (int, error) {
 		if err != nil {
 			return 0, &config.InfraError{Err: fmt.Errorf("creating HTTP provider: %w", err)}
 		}
-		for _, opt := range httpProviderOptions(cfg) {
+		for _, opt := range httpOpts {
 			opt(provider)
 		}
 		modelProvider = provider
@@ -231,7 +258,7 @@ func run(ctx, initCtx context.Context) (int, error) {
 		if err != nil {
 			return 0, wrapProviderError(err)
 		}
-		for _, opt := range vertexProviderOptions(cfg) {
+		for _, opt := range vertexOpts {
 			opt(provider)
 		}
 		modelProvider = provider
@@ -256,6 +283,7 @@ func run(ctx, initCtx context.Context) (int, error) {
 			chatter := &reviewer.GenaiChatter{
 				Client:    p.GenaiClient(),
 				ModelName: p.ModelName(),
+				Trace:     p.ProxyTraceMetadata(),
 			}
 			rev.SetChatter(chatter)
 			slog.Info("agent refinement loop enabled", "model", p.ModelName(), "provider", "vertex-ai")

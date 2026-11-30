@@ -42,10 +42,14 @@ type HTTPProvider struct {
 	tokenSource oauth2.TokenSource // GCP ADC (used when apiKey is empty)
 	modelName   string
 	httpClient  *http.Client
-	temperature *float32 // nil = defaultTemperature.
-	omitTemp    bool     // true = send no temperature; the model's own default applies.
-	schema      bool     // true = the review call carries reviewResponseFormat.
+	temperature *float32       // nil = defaultTemperature.
+	omitTemp    bool           // true = send no temperature; the model's own default applies.
+	schema      bool           // true = the review call carries reviewResponseFormat.
+	trace       *TraceMetadata // optional Candela trace/attribution headers.
 }
+
+// SetTraceMetadata configures Candela trace/attribution headers for requests.
+func (p *HTTPProvider) SetTraceMetadata(m *TraceMetadata) { p.trace = m }
 
 // SetTemperature overrides the sampling temperature for review calls.
 func (p *HTTPProvider) SetTemperature(t float32) { p.temperature = &t }
@@ -256,6 +260,9 @@ func (p *HTTPProvider) generateWithFormat(ctx context.Context, systemPrompt, use
 		}
 
 		req.Header.Set("Content-Type", "application/json")
+		if p.trace != nil {
+			MergeHTTPHeaders(req.Header, p.trace.Headers(ctx))
+		}
 		if p.apiKey != "" {
 			req.Header.Set("Authorization", "Bearer "+p.apiKey)
 		} else if p.tokenSource != nil {

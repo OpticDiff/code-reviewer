@@ -52,7 +52,7 @@ func (r *Reviewer) RunSummary(ctx context.Context) (int, error) {
 	}
 
 	slog.Info("requesting summary from model")
-	result, err := sp.Summarize(ctx, systemPrompt, userPrompt)
+	result, err := sp.Summarize(model.WithReviewPhase(ctx, "summary"), systemPrompt, userPrompt)
 	if err != nil {
 		return 0, fmt.Errorf("model summarize: %w", err)
 	}

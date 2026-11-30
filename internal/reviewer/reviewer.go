@@ -368,7 +368,6 @@ func (r *Reviewer) Run(ctx context.Context) (int, error) {
 		}
 	}
 
-
 	// Step 3: Check context window / chunk.
 	tokenLimit := r.cfg.TokenLimit
 	if tokenLimit <= 0 {
@@ -425,7 +424,7 @@ func (r *Reviewer) Run(ctx context.Context) (int, error) {
 			fullDiff := buildNumberedDiff(auditDiffs)
 			sysPrompt := model.BuildSummaryPrompt()
 			uPrompt := model.BuildSummaryUserPrompt(mrTitle, mrDesc, fullDiff)
-			summaryResult, serr := sp.Summarize(ctx, sysPrompt, uPrompt)
+			summaryResult, serr := sp.Summarize(model.WithReviewPhase(ctx, "intent"), sysPrompt, uPrompt)
 			if serr != nil {
 				slog.Warn("intent inference failed, falling back to standard review", "error", serr)
 			} else {
@@ -473,7 +472,7 @@ func (r *Reviewer) Run(ctx context.Context) (int, error) {
 			userPrompts = append(userPrompts, model.BuildUserPromptWithContext(mrTitle, mrDesc, numberedDiff, contextSnippets))
 		}
 
-		results, err := r.reviewWave(ctx, systemPrompt, userPrompts, start)
+		results, err := r.reviewWave(model.WithReviewPhase(ctx, "chunk"), systemPrompt, userPrompts, start)
 		if err != nil {
 			return 0, err
 		}
@@ -544,7 +543,7 @@ func (r *Reviewer) Run(ctx context.Context) (int, error) {
 		}
 		{
 			agentCfg := r.agentConfig(remainingBudget)
-			scoped, agentResult, err := runScopedAgentLoop(ctx, r.chatter, agentCfg, allFindings, r.cfg.AgentScope)
+			scoped, agentResult, err := runScopedAgentLoop(model.WithReviewPhase(ctx, "agent"), r.chatter, agentCfg, allFindings, r.cfg.AgentScope)
 			// Always aggregate usage, even on error (agent preserves accumulated tokens).
 			if agentResult != nil {
 				totalUsage.Add(&agentResult.Usage)
@@ -587,7 +586,7 @@ skipAgent:
 		for _, f := range allFindings {
 			byFile[f.File] = append(byFile[f.File], f)
 		}
-		
+
 		for _, d := range diffs { // diffs now holds only uncached
 			if !reviewedFiles[d.NewPath] {
 				continue
@@ -837,8 +836,6 @@ skipAgent:
 			}
 		}
 	}
-
-
 
 	return len(allFindings) + suppressedBlocking, nil
 }
