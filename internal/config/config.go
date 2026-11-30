@@ -133,7 +133,7 @@ type Config struct {
 	ConfidenceFloor    int      // Minimum confidence percent (1-100) the model needs to report a finding (0 = built-in default of 80).
 	Temperature        *float64 // Sampling temperature override (nil = provider default).
 	DisableTemperature bool     // Send no temperature on any model call; the model's own default applies.
-	DisableResponseSchema bool  // Send no response schema with the Vertex AI review call; the model is asked for JSON in the prompt only.
+	DisableResponseSchema bool  // Omit the response schema on Vertex AI Gemini review calls (Gemini still keeps JSON MIME mode and relies on the prompt for the shape).
 	ThinkingLevel      string   // Thinking level sent on Vertex AI generation requests: minimal, low, medium or high ("" = send none).
 	GCPProject         string
 	GCPLocation        string
@@ -919,7 +919,7 @@ func (c *Config) loadFlags() error {
 	confidenceFloor := fs.Int("confidence-floor", 0, "Minimum model confidence percent (1-100) required to report a finding (default 80)")
 	contextFiles := fs.String("context-files", "", "Directory-scoped guidance file names to include for changed directories, comma-separated (e.g. AGENTS.md)")
 	temperature := fs.Float64("temperature", 0, "Sampling temperature for review calls (0-2); unset keeps the provider default")
-	responseSchema := fs.Bool("response-schema", true, "Constrain the Vertex AI review response with a JSON schema when the prompt is the built-in one; --response-schema=false asks for JSON in the prompt only")
+	responseSchema := fs.Bool("response-schema", true, "Constrain the Vertex AI Gemini review response with a JSON schema when the prompt is the built-in one; --response-schema=false omits the schema while keeping Gemini JSON MIME mode")
 	useTemperature := fs.Bool("use-temperature", true, "Send a sampling temperature with model calls; --use-temperature=false sends none, so the model's own default applies")
 	thinkingLevel := fs.String("thinking-level", "", "Thinking level for model calls: minimal, low, medium or high; unset sends none")
 	focus := fs.String("focus", "", "Review focus areas, comma-separated (bugs,security,performance,style,docs,all)")

@@ -114,8 +114,8 @@ func vertexProviderOptions(cfg *config.Config) []func(*model.Provider) {
 // useResponseSchema reports whether the Vertex AI review call is constrained
 // with the built-in response schema. A custom prompt defines its own output
 // shape in prose, which a schema for the built-in shape would override, so it
-// keeps prompt-only JSON; --response-schema=false does the same for the
-// built-in prompt.
+// omits the schema; --response-schema=false does the same for the built-in
+// prompt (Gemini requests still retain JSON MIME mode in generateWithSchema).
 func useResponseSchema(cfg *config.Config) bool {
 	if cfg.DisableResponseSchema {
 		return false
