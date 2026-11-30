@@ -238,7 +238,13 @@ runs:
         [ -n "${INPUT_CLEANUP_MODE}" ] && ARGS+=(--cleanup-mode "${INPUT_CLEANUP_MODE}")
         [ -n "${INPUT_DISMISSAL_MODE}" ] && ARGS+=(--dismissal-mode "${INPUT_DISMISSAL_MODE}")
         [ -n "${INPUT_USE_TEMPERATURE}" ] && ARGS+=("--use-temperature=${INPUT_USE_TEMPERATURE}")
-        [ -n "${INPUT_RESPONSE_SCHEMA}" ] && ARGS+=("--response-schema=${INPUT_RESPONSE_SCHEMA}")
+        if [ -n "${INPUT_RESPONSE_SCHEMA}" ]; then
+          if (code-reviewer --help 2>&1 || true) | grep -q -- '--response-schema'; then
+            ARGS+=("--response-schema=${INPUT_RESPONSE_SCHEMA}")
+          else
+            echo "::warning::response-schema input ignored: installed code-reviewer binary does not support --response-schema (upgrade the version input)"
+          fi
+        fi
         [ -n "${INPUT_THINKING_LEVEL}" ] && ARGS+=(--thinking-level "${INPUT_THINKING_LEVEL}")
         [ "${INPUT_AGENT}" = "true" ] && ARGS+=(--agent)
         [ -n "${INPUT_AGENT_SCOPE}" ] && ARGS+=(--agent-scope "${INPUT_AGENT_SCOPE}")
