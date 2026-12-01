@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package reviewer.v1;
+
+option go_package = "github.com/OpticDiff/code-reviewer/gen/reviewer/v1;reviewerv1";
+
+import "buf/validate/validate.proto";
+import "google/api/field_behavior.proto";
+
+// ModelReviewResponse describes the JSON object returned by the built-in
+// code review prompt: a summary and a list of findings.
+message ModelReviewResponse {
+  // A brief 1-2 sentence description of the overall change and its quality.
+  string summary = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated Finding findings = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Finding is a single code review finding.
+// Field declaration order preserves propertyOrdering for Gemini structured output.
+message Finding {
+  // Path of the file, as shown in the diff.
+  string file = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // new_line number of the added line; omit for a removed line.
+  int32 line = 2;
+
+  // Line number shown next to a removed line; omit for an added line.
+  int32 old_line = 3;
+
+  // Last line of the range; omit for a single line.
+  int32 end_line = 4;
+
+  string severity = 5 [
+    (google.api.field_behavior) = REQUIRED,
+    (buf.validate.field).string = {
+      in: [
+        "CRITICAL",
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+      ]
+    }
+  ];
+
+  // bug, security, performance, style, docs or scope, or the category a rule fixes.
+  string category = 6 [(google.api.field_behavior) = REQUIRED];
+
+  // Exact name of the custom or platform rule violated, if any.
+  string rule_name = 7;
+
+  // Single sentence summary of the issue.
+  string title = 8 [(google.api.field_behavior) = REQUIRED];
+
+  // Explanation of why this is an issue and its impact.
+  string body = 9 [(google.api.field_behavior) = REQUIRED];
+
+  // Corrected code, as a drop-in replacement; omit if unsure.
+  string suggestion = 10;
+
+  // Verbatim code the finding is about, if useful to locate it.
+  string code_snippet = 11;
+
+  // Verbatim current code the suggestion replaces.
+  string existing_code = 12;
+
+  // set from the rule that matched
+  string rule_source = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // set from the rule that matched
+  string rule_file = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // set from the rule that matched
+  string rule_url = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // computed by the reviewer
+  string fingerprint = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // computed by the reviewer
+  string anchor = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // computed by the reviewer
+  int32 anchor_lines = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

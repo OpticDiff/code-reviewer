@@ -65,3 +65,27 @@ jobs:
         uses: golangci/golangci-lint-action@v7
         with:
           version: latest
+
+  contracts:
+    name: Contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+
+      - uses: bufbuild/buf-action@v1
+
+      - name: Generate contracts
+        run: ./scripts/generate-contracts.sh
+
+      - name: Verify generated schemas are up to date
+        run: |
+          git diff --exit-code internal/model/schemas
+          if [ -n "$(git status --porcelain internal/model/schemas)" ]; then
+            echo "Untracked or dirty files in internal/model/schemas:"
+            git status --porcelain internal/model/schemas
+            exit 1
+          fi

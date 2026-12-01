@@ -339,3 +339,108 @@ func TestProvider_ReviewRequestSchema(t *testing.T) {
 		}
 	})
 }
+
+func TestRefinementFindingSchema_MatchesFindingAndOutputOnly(t *testing.T) {
+	refinement := RefinementFindingSchema()
+	reviewItem := ReviewResponseSchema().Properties["findings"].Items
+
+	findingFields := jsonFields(t, reflect.TypeOf(Finding{}))
+	if len(refinement.Properties) != len(findingFields) {
+		t.Errorf("RefinementFindingSchema properties = %d, want %d", len(refinement.Properties), len(findingFields))
+	}
+	for name := range findingFields {
+		if _, ok := refinement.Properties[name]; !ok {
+			t.Errorf("RefinementFindingSchema missing Finding field %q", name)
+		}
+	}
+
+	diff := map[string]bool{}
+	for name := range refinement.Properties {
+		if _, inReview := reviewItem.Properties[name]; !inReview {
+			diff[name] = true
+		}
+	}
+	if len(diff) != len(reviewerSetFindingFields) {
+		t.Fatalf("OUTPUT_ONLY diff = %v, want keys %v", keys(diff), keys(reviewerSetFindingFields))
+	}
+	for name := range reviewerSetFindingFields {
+		if !diff[name] {
+			t.Errorf("expected %q in OUTPUT_ONLY diff %v", name, keys(diff))
+		}
+	}
+}
+
+func TestSchemaLoaders_ReturnFreshCopies(t *testing.T) {
+	s1 := ReviewResponseSchema()
+	s1.Required = []string{"mutated"}
+	s1.Properties["findings"].Items.Properties["title"].Description = "mutated"
+
+	s2 := ReviewResponseSchema()
+	if !reflect.DeepEqual(s2.Required, []string{"summary", "findings"}) {
+		t.Errorf("ReviewResponseSchema returned shared Required slice: %v", s2.Required)
+	}
+	if got := s2.Properties["findings"].Items.Properties["title"].Description; got == "mutated" || got == "" {
+		t.Errorf("ReviewResponseSchema returned shared nested schema, title.Description = %q", got)
+	}
+
+	f1 := RefinementFindingSchema()
+	f1.Required = []string{"mutated"}
+	f1.Properties["anchor"].Description = "mutated"
+
+	f2 := RefinementFindingSchema()
+	if len(f2.Required) != 5 {
+		t.Errorf("RefinementFindingSchema Required mutated: %v", f2.Required)
+	}
+	if got := f2.Properties["anchor"].Description; got == "mutated" || got == "" {
+		t.Errorf("RefinementFindingSchema returned shared property, anchor.Description = %q", got)
+	}
+}
+
+func TestParseJSONSchemaToGenaiSchema_RefHandlingAndErrors(t *testing.T) {
+	valid := []byte(`{
+		"$defs": {
+			"Item": {
+				"type": "object",
+				"properties": {
+					"count": {"type": "integer", "minimum": 1},
+					"name": {"type": "string", "minLength": 2, "pattern": "^[a-z]+$"}
+				},
+				"required": ["name"],
+				"propertyOrdering": ["name", "count"]
+			}
+		},
+		"type": "object",
+		"properties": {
+			"item": {"$ref": "#/$defs/Item", "description": "override desc"}
+		}
+	}`)
+	parsed, err := parseJSONSchemaToGenaiSchema(valid)
+	if err != nil {
+		t.Fatalf("parse valid schema: %v", err)
+	}
+	item := parsed.Properties["item"]
+	if item == nil || item.Type != genai.TypeObject || item.Description != "override desc" {
+		t.Fatalf("resolved item = %+v", item)
+	}
+	if item.Properties["count"].Minimum == nil || *item.Properties["count"].Minimum != 1 {
+		t.Errorf("count.Minimum = %v, want 1", item.Properties["count"].Minimum)
+	}
+	if item.Properties["name"].MinLength == nil || *item.Properties["name"].MinLength != 2 {
+		t.Errorf("name.MinLength = %v, want 2", item.Properties["name"].MinLength)
+	}
+
+	cases := map[string]string{
+		"invalid json":   `{`,
+		"invalid defs":   `{"$defs": [], "type": "object"}`,
+		"unresolved ref": `{"$defs": {}, "$ref": "#/$defs/Missing"}`,
+		"external ref":   `{"$ref": "https://example.com/schema.json"}`,
+		"cyclic ref":     `{"$defs": {"A": {"$ref": "#/$defs/B"}, "B": {"$ref": "#/$defs/A"}}, "$ref": "#/$defs/A"}`,
+	}
+	for name, raw := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := parseJSONSchemaToGenaiSchema([]byte(raw)); err == nil {
+				t.Errorf("parseJSONSchemaToGenaiSchema(%s) succeeded, want error", name)
+			}
+		})
+	}
+}
