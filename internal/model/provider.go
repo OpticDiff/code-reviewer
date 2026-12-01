@@ -137,20 +137,10 @@ func NewProvider(ctx context.Context, project, location, modelName, proxyURL str
 	}, nil
 }
 
+// blockModelRedirects refuses HTTP redirects so proxy attribution and trace
+// headers are never forwarded to an unvalidated destination.
 func blockModelRedirects(_ *http.Request, _ []*http.Request) error {
 	return fmt.Errorf("redirects are not followed for model API calls")
-}
-
-// newNoRedirectClient clones hc with a CheckRedirect policy that refuses HTTP
-// redirects so proxy attribution and trace headers are never forwarded to an
-// unvalidated destination.
-func newNoRedirectClient(hc *http.Client) *http.Client {
-	if hc == nil {
-		hc = &http.Client{}
-	}
-	clone := *hc
-	clone.CheckRedirect = blockModelRedirects
-	return &clone
 }
 
 // Review sends a diff to the model for review and returns structured findings.
