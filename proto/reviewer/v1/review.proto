@@ -2,10 +2,10 @@ syntax = "proto3";
 
 package reviewer.v1;
 
-option go_package = "github.com/OpticDiff/code-reviewer/gen/reviewer/v1;reviewerv1";
-
 import "buf/validate/validate.proto";
 import "google/api/field_behavior.proto";
+
+option go_package = "github.com/OpticDiff/code-reviewer/gen/reviewer/v1;reviewerv1";
 
 // ModelReviewResponse describes the JSON object returned by the built-in
 // code review prompt: a summary and a list of findings.
