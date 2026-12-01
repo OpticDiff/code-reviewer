@@ -165,26 +165,38 @@ func TestVertexProvider_BlocksRedirectWithTraceHeaders(t *testing.T) {
 	}))
 	defer dest.Close()
 
+	var proxyHeaders http.Header
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proxyHeaders = r.Header.Clone()
 		http.Redirect(w, r, dest.URL, http.StatusFound)
 	}))
 	defer proxy.Close()
 
+	// Construct client with default HTTPClient (HTTPClient: nil) and install CheckRedirect
+	// on client.ClientConfig().HTTPClient, matching NewProvider's proxied path.
 	client, err := genai.NewClient(context.Background(), &genai.ClientConfig{
 		Backend:     genai.BackendGeminiAPI,
 		APIKey:      "k",
-		HTTPClient:  newNoRedirectClient(proxy.Client()),
 		HTTPOptions: genai.HTTPOptions{BaseURL: proxy.URL},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+	if hc := client.ClientConfig().HTTPClient; hc == nil {
+		t.Fatal("expected SDK-initialized HTTPClient")
+	} else {
+		hc.CheckRedirect = blockModelRedirects
+	}
+
 	p := &Provider{client: client, modelName: "gemini-2.5-flash", proxied: true}
 	p.SetTraceMetadata(NewTraceMetadata("mr-1", "security", true))
 
 	_, err = p.Review(WithReviewPhase(context.Background(), "chunk"), "sys", "diff")
 	if err == nil || !strings.Contains(err.Error(), "redirects are not followed") {
 		t.Fatalf("expected redirect block error, got %v", err)
+	}
+	if proxyHeaders.Get("X-Session-Id") != "mr-1" {
+		t.Errorf("proxy X-Session-Id = %q, want mr-1", proxyHeaders.Get("X-Session-Id"))
 	}
 	if destHit {
 		t.Error("redirect target must never be contacted with trace headers")

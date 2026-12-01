@@ -11,7 +11,6 @@ import (
 	"github.com/OpticDiff/code-reviewer/internal/retry"
 	pkgmodel "github.com/OpticDiff/code-reviewer/pkg/model"
 	"github.com/OpticDiff/code-reviewer/pkg/repair"
-	"golang.org/x/oauth2/google"
 	"google.golang.org/genai"
 )
 
@@ -118,11 +117,6 @@ func NewProvider(ctx context.Context, project, location, modelName, proxyURL str
 		Backend:  genai.BackendVertexAI,
 	}
 	if proxyURL != "" {
-		adcClient, err := google.DefaultClient(ctx, "https://www.googleapis.com/auth/cloud-platform")
-		if err != nil {
-			return nil, fmt.Errorf("creating Vertex AI HTTP client: %w", err)
-		}
-		clientCfg.HTTPClient = newNoRedirectClient(adcClient)
 		clientCfg.HTTPOptions = genai.HTTPOptions{BaseURL: proxyURL}
 	}
 
@@ -130,12 +124,21 @@ func NewProvider(ctx context.Context, project, location, modelName, proxyURL str
 	if err != nil {
 		return nil, fmt.Errorf("creating genai client: %w", err)
 	}
+	if proxyURL != "" {
+		if hc := client.ClientConfig().HTTPClient; hc != nil {
+			hc.CheckRedirect = blockModelRedirects
+		}
+	}
 
 	return &Provider{
 		client:    client,
 		modelName: modelName,
 		proxied:   proxyURL != "",
 	}, nil
+}
+
+func blockModelRedirects(_ *http.Request, _ []*http.Request) error {
+	return fmt.Errorf("redirects are not followed for model API calls")
 }
 
 // newNoRedirectClient clones hc with a CheckRedirect policy that refuses HTTP
@@ -146,9 +149,7 @@ func newNoRedirectClient(hc *http.Client) *http.Client {
 		hc = &http.Client{}
 	}
 	clone := *hc
-	clone.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
-		return fmt.Errorf("redirects are not followed for model API calls")
-	}
+	clone.CheckRedirect = blockModelRedirects
 	return &clone
 }
 
