@@ -111,11 +111,49 @@ func vertexProviderOptions(cfg *config.Config) []func(*model.Provider) {
 	return opts
 }
 
-// useResponseSchema reports whether the Vertex AI review call is constrained
-// with the built-in response schema. A custom prompt defines its own output
-// shape in prose, which a schema for the built-in shape would override, so it
-// omits the schema; --response-schema=false does the same for the built-in
-// prompt (Gemini requests still retain JSON MIME mode in generateWithSchema).
+// httpProviderOptions returns the request settings every --api-url HTTP provider
+// (single model or each consensus model) receives from the configuration.
+func httpProviderOptions(cfg *config.Config) []func(*model.HTTPProvider) {
+	var opts []func(*model.HTTPProvider)
+	if cfg.Temperature != nil {
+		t := float32(*cfg.Temperature)
+		opts = append(opts, func(p *model.HTTPProvider) { p.SetTemperature(t) })
+	}
+	if cfg.DisableTemperature {
+		opts = append(opts, (*model.HTTPProvider).OmitTemperature)
+	}
+	if useResponseSchema(cfg) {
+		opts = append(opts, (*model.HTTPProvider).EnableResponseSchema)
+	}
+	return opts
+}
+
+func buildTraceMetadata(cfg *config.Config) *model.TraceMetadata {
+	if cfg.ProxyURL == "" && cfg.APIURL == "" {
+		return nil
+	}
+	sessionRaw := "local"
+	if cfg.CIMergeRequestID != "" {
+		prefix := "mr"
+		if cfg.Platform == "github" {
+			prefix = "pr"
+		}
+		if cfg.CIProjectID != "" {
+			sessionRaw = prefix + "-" + cfg.CIProjectID + "-" + cfg.CIMergeRequestID
+		} else {
+			sessionRaw = prefix + "-" + cfg.CIMergeRequestID
+		}
+	}
+	isCI := cfg.CIMergeRequestID != "" || os.Getenv("CI") != ""
+	return model.NewTraceMetadata(sessionRaw, cfg.Profile, isCI)
+}
+
+// useResponseSchema reports whether review calls are constrained with the
+// built-in response schema (on both Vertex AI Gemini and --api-url endpoints).
+// A custom prompt defines its own output shape in prose, which a schema for the
+// built-in shape would override, so it omits the schema; --response-schema=false
+// does the same for the built-in prompt (Gemini requests still retain JSON MIME
+// mode in generateWithSchema).
 func useResponseSchema(cfg *config.Config) bool {
 	if cfg.DisableResponseSchema {
 		return false
@@ -162,6 +200,14 @@ func run(ctx, initCtx context.Context) (int, error) {
 		slog.Warn("thinking level is not sent to --api-url endpoints; ignoring", "thinking_level", cfg.ThinkingLevel)
 	}
 
+	traceMeta := buildTraceMetadata(cfg)
+	vertexOpts := vertexProviderOptions(cfg)
+	httpOpts := httpProviderOptions(cfg)
+	if traceMeta != nil {
+		vertexOpts = append(vertexOpts, func(p *model.Provider) { p.SetTraceMetadata(traceMeta) })
+		httpOpts = append(httpOpts, func(p *model.HTTPProvider) { p.SetTraceMetadata(traceMeta) })
+	}
+
 	if len(cfg.Models) > 1 {
 		// Multi-model consensus mode.
 		threshold := cfg.ConsensusThreshold
@@ -183,17 +229,14 @@ func run(ctx, initCtx context.Context) (int, error) {
 				if err != nil {
 					return 0, &config.InfraError{Err: fmt.Errorf("creating HTTP provider for %s: %w", m, err)}
 				}
-				if cfg.Temperature != nil {
-					p.SetTemperature(float32(*cfg.Temperature))
-				}
-				if cfg.DisableTemperature {
-					p.OmitTemperature()
+				for _, opt := range httpOpts {
+					opt(p)
 				}
 				providers = append(providers, p)
 			}
 			modelProvider = model.NewMultiProviderFromReviewers(providers, threshold)
 		} else {
-			mp, err := model.NewMultiProvider(initCtx, cfg.GCPProject, cfg.GCPLocation, cfg.Models, threshold, cfg.ProxyURL, vertexProviderOptions(cfg)...)
+			mp, err := model.NewMultiProvider(initCtx, cfg.GCPProject, cfg.GCPLocation, cfg.Models, threshold, cfg.ProxyURL, vertexOpts...)
 			if err != nil {
 				return 0, wrapProviderError(err)
 			}
@@ -206,11 +249,8 @@ func run(ctx, initCtx context.Context) (int, error) {
 		if err != nil {
 			return 0, &config.InfraError{Err: fmt.Errorf("creating HTTP provider: %w", err)}
 		}
-		if cfg.Temperature != nil {
-			provider.SetTemperature(float32(*cfg.Temperature))
-		}
-		if cfg.DisableTemperature {
-			provider.OmitTemperature()
+		for _, opt := range httpOpts {
+			opt(provider)
 		}
 		modelProvider = provider
 	} else {
@@ -218,7 +258,7 @@ func run(ctx, initCtx context.Context) (int, error) {
 		if err != nil {
 			return 0, wrapProviderError(err)
 		}
-		for _, opt := range vertexProviderOptions(cfg) {
+		for _, opt := range vertexOpts {
 			opt(provider)
 		}
 		modelProvider = provider
@@ -243,6 +283,7 @@ func run(ctx, initCtx context.Context) (int, error) {
 			chatter := &reviewer.GenaiChatter{
 				Client:    p.GenaiClient(),
 				ModelName: p.ModelName(),
+				Trace:     p.ProxyTraceMetadata(),
 			}
 			rev.SetChatter(chatter)
 			slog.Info("agent refinement loop enabled", "model", p.ModelName(), "provider", "vertex-ai")

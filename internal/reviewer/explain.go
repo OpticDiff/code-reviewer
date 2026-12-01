@@ -51,7 +51,7 @@ func (r *Reviewer) RunExplain(ctx context.Context) (int, error) {
 	}
 
 	slog.Info("requesting explanation from model")
-	explanation, usage, err := ep.Explain(ctx, systemPrompt, userPrompt)
+	explanation, usage, err := ep.Explain(model.WithReviewPhase(ctx, "explain"), systemPrompt, userPrompt)
 	if err != nil {
 		return 0, fmt.Errorf("model explain: %w", err)
 	}

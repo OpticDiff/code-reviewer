@@ -42,9 +42,14 @@ type HTTPProvider struct {
 	tokenSource oauth2.TokenSource // GCP ADC (used when apiKey is empty)
 	modelName   string
 	httpClient  *http.Client
-	temperature *float32 // nil = defaultTemperature.
-	omitTemp    bool     // true = send no temperature; the model's own default applies.
+	temperature *float32       // nil = defaultTemperature.
+	omitTemp    bool           // true = send no temperature; the model's own default applies.
+	schema      bool           // true = the review call carries reviewResponseFormat.
+	trace       *TraceMetadata // optional Candela trace/attribution headers.
 }
+
+// SetTraceMetadata configures Candela trace/attribution headers for requests.
+func (p *HTTPProvider) SetTraceMetadata(m *TraceMetadata) { p.trace = m }
 
 // SetTemperature overrides the sampling temperature for review calls.
 func (p *HTTPProvider) SetTemperature(t float32) { p.temperature = &t }
@@ -52,6 +57,12 @@ func (p *HTTPProvider) SetTemperature(t float32) { p.temperature = &t }
 // OmitTemperature makes the provider send no temperature at all, leaving the
 // model's own default in effect. It takes precedence over SetTemperature.
 func (p *HTTPProvider) OmitTemperature() { p.omitTemp = true }
+
+// EnableResponseSchema makes the review call send a strict json_schema
+// response_format derived from ReviewResponseSchema. The summary and explain
+// calls never carry it. Leave it off for custom prompts or servers that reject
+// response_format.
+func (p *HTTPProvider) EnableResponseSchema() { p.schema = true }
 
 // temperatureConfig returns the temperature to send, or nil to omit the field.
 func (p *HTTPProvider) temperatureConfig() *float32 {
@@ -115,9 +126,10 @@ func NewHTTPProvider(baseURL, apiKey, modelName string) (*HTTPProvider, error) {
 
 // chatRequest is the OpenAI Chat Completions request format.
 type chatRequest struct {
-	Model       string        `json:"model"`
-	Messages    []chatMessage `json:"messages"`
-	Temperature *float32      `json:"temperature,omitempty"` // nil is omitted; a pointer to 0 is still sent.
+	Model          string              `json:"model"`
+	Messages       []chatMessage       `json:"messages"`
+	Temperature    *float32            `json:"temperature,omitempty"` // nil is omitted; a pointer to 0 is still sent.
+	ResponseFormat *chatResponseFormat `json:"response_format,omitempty"`
 }
 
 type chatMessage struct {
@@ -182,7 +194,11 @@ type chatResponse struct {
 
 // Review sends a diff to the model for review and returns structured findings.
 func (p *HTTPProvider) Review(ctx context.Context, systemPrompt, userPrompt string) (*ReviewResult, error) {
-	text, usage, truncated, err := p.generateRaw(ctx, systemPrompt, userPrompt)
+	var rf *chatResponseFormat
+	if p.schema {
+		rf = reviewResponseFormat()
+	}
+	text, usage, truncated, err := p.generateWithFormat(ctx, systemPrompt, userPrompt, rf)
 	if err != nil {
 		return nil, err
 	}
@@ -198,15 +214,20 @@ func (p *HTTPProvider) Review(ctx context.Context, systemPrompt, userPrompt stri
 }
 
 // generateRaw sends a prompt via the OpenAI-compatible API and returns the raw
-// text response along with token usage. Used by both Review and Summarize.
+// text response along with token usage. Used by both Summarize and Explain.
 func (p *HTTPProvider) generateRaw(ctx context.Context, systemPrompt, userPrompt string) (string, *TokenUsage, bool, error) {
+	return p.generateWithFormat(ctx, systemPrompt, userPrompt, nil)
+}
+
+func (p *HTTPProvider) generateWithFormat(ctx context.Context, systemPrompt, userPrompt string, rf *chatResponseFormat) (string, *TokenUsage, bool, error) {
 	reqBody := chatRequest{
 		Model: p.modelName,
 		Messages: []chatMessage{
 			{Role: "system", Content: systemPrompt},
 			{Role: "user", Content: userPrompt},
 		},
-		Temperature: p.temperatureConfig(),
+		Temperature:    p.temperatureConfig(),
+		ResponseFormat: rf,
 	}
 
 	payload, err := json.Marshal(reqBody)
@@ -239,6 +260,9 @@ func (p *HTTPProvider) generateRaw(ctx context.Context, systemPrompt, userPrompt
 		}
 
 		req.Header.Set("Content-Type", "application/json")
+		if p.trace != nil {
+			MergeHTTPHeaders(req.Header, p.trace.Headers(ctx))
+		}
 		if p.apiKey != "" {
 			req.Header.Set("Authorization", "Bearer "+p.apiKey)
 		} else if p.tokenSource != nil {

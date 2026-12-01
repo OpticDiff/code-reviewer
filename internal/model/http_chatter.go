@@ -58,10 +58,16 @@ func (c *HTTPChatter) Chat(ctx context.Context, history []*genai.Content, config
 		temp = &t
 	}
 
+	var rf *chatResponseFormat
+	if c.provider.schema {
+		rf = responseFormatFromGenaiConfig(config)
+	}
+
 	reqBody := chatRequest{
-		Model:       c.provider.modelName,
-		Messages:    messages,
-		Temperature: temp,
+		Model:          c.provider.modelName,
+		Messages:       messages,
+		Temperature:    temp,
+		ResponseFormat: rf,
 	}
 
 	payload, err := json.Marshal(reqBody)
@@ -93,6 +99,9 @@ func (c *HTTPChatter) Chat(ctx context.Context, history []*genai.Content, config
 		}
 
 		req.Header.Set("Content-Type", "application/json")
+		if c.provider.trace != nil {
+			MergeHTTPHeaders(req.Header, c.provider.trace.Headers(ctx))
+		}
 		if c.provider.apiKey != "" {
 			req.Header.Set("Authorization", "Bearer "+c.provider.apiKey)
 		} else if c.provider.tokenSource != nil {
