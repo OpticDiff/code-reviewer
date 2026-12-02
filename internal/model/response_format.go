@@ -163,7 +163,7 @@ func reviewResponseFormat() *chatResponseFormat {
 		JSONSchema: &chatResponseSchema{
 			Name:   "code_review",
 			Strict: true,
-			Schema: genaiSchemaToJSONSchema(ReviewResponseSchema(), true),
+			Schema: mustUnmarshalJSONSchemaMap(reviewResponseOpenAIStrictSchemaJSON),
 		},
 	}
 }

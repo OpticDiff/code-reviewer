@@ -1,0 +1,119 @@
+{
+  "$defs": {
+    "Finding": {
+      "additionalProperties": false,
+      "description": "Finding is a single code review finding.\nField declaration order preserves propertyOrdering for Gemini structured output.",
+      "properties": {
+        "body": {
+          "description": "Explanation of why this is an issue and its impact.",
+          "type": "string"
+        },
+        "category": {
+          "description": "bug, security, performance, style, docs or scope, or the category a rule fixes.",
+          "type": "string"
+        },
+        "code_snippet": {
+          "description": "Verbatim code the finding is about, if useful to locate it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "end_line": {
+          "description": "Last line of the range; omit for a single line.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "existing_code": {
+          "description": "Verbatim current code the suggestion replaces.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file": {
+          "description": "Path of the file, as shown in the diff.",
+          "type": "string"
+        },
+        "line": {
+          "description": "new_line number of the added line; omit for a removed line.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "old_line": {
+          "description": "Line number shown next to a removed line; omit for an added line.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "rule_name": {
+          "description": "Exact name of the custom or platform rule violated, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "CRITICAL",
+            "HIGH",
+            "MEDIUM",
+            "LOW"
+          ],
+          "type": "string"
+        },
+        "suggestion": {
+          "description": "Corrected code, as a drop-in replacement; omit if unsure.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "Single sentence summary of the issue.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "old_line",
+        "end_line",
+        "severity",
+        "category",
+        "rule_name",
+        "title",
+        "body",
+        "suggestion",
+        "code_snippet",
+        "existing_code"
+      ],
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "ModelReviewResponse describes the JSON object returned by the built-in\ncode review prompt: a summary and a list of findings.",
+  "properties": {
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "type": "array"
+    },
+    "summary": {
+      "description": "A brief 1-2 sentence description of the overall change and its quality.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "summary",
+    "findings"
+  ],
+  "title": "ModelReviewResponse",
+  "type": "object"
+}

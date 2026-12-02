@@ -33,6 +33,7 @@
             go
             golangci-lint
             git
+            buf
           ];
 
           shellHook = ''

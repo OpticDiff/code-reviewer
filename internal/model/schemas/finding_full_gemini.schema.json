@@ -1,0 +1,112 @@
+{
+  "additionalProperties": false,
+  "description": "Finding is a single code review finding.\nField declaration order preserves propertyOrdering for Gemini structured output.",
+  "properties": {
+    "anchor": {
+      "description": "computed by the reviewer",
+      "type": "string"
+    },
+    "anchor_lines": {
+      "description": "computed by the reviewer",
+      "type": "integer"
+    },
+    "body": {
+      "description": "Explanation of why this is an issue and its impact.",
+      "type": "string"
+    },
+    "category": {
+      "description": "bug, security, performance, style, docs or scope, or the category a rule fixes.",
+      "type": "string"
+    },
+    "code_snippet": {
+      "description": "Verbatim code the finding is about, if useful to locate it.",
+      "type": "string"
+    },
+    "end_line": {
+      "description": "Last line of the range; omit for a single line.",
+      "type": "integer"
+    },
+    "existing_code": {
+      "description": "Verbatim current code the suggestion replaces.",
+      "type": "string"
+    },
+    "file": {
+      "description": "Path of the file, as shown in the diff.",
+      "type": "string"
+    },
+    "fingerprint": {
+      "description": "computed by the reviewer",
+      "type": "string"
+    },
+    "line": {
+      "description": "new_line number of the added line; omit for a removed line.",
+      "type": "integer"
+    },
+    "old_line": {
+      "description": "Line number shown next to a removed line; omit for an added line.",
+      "type": "integer"
+    },
+    "rule_file": {
+      "description": "set from the rule that matched",
+      "type": "string"
+    },
+    "rule_name": {
+      "description": "Exact name of the custom or platform rule violated, if any.",
+      "type": "string"
+    },
+    "rule_source": {
+      "description": "set from the rule that matched",
+      "type": "string"
+    },
+    "rule_url": {
+      "description": "set from the rule that matched",
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "CRITICAL",
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+      ],
+      "type": "string"
+    },
+    "suggestion": {
+      "description": "Corrected code, as a drop-in replacement; omit if unsure.",
+      "type": "string"
+    },
+    "title": {
+      "description": "Single sentence summary of the issue.",
+      "type": "string"
+    }
+  },
+  "propertyOrdering": [
+    "file",
+    "line",
+    "old_line",
+    "end_line",
+    "severity",
+    "category",
+    "rule_name",
+    "title",
+    "body",
+    "suggestion",
+    "code_snippet",
+    "existing_code",
+    "rule_source",
+    "rule_file",
+    "rule_url",
+    "fingerprint",
+    "anchor",
+    "anchor_lines"
+  ],
+  "required": [
+    "file",
+    "severity",
+    "category",
+    "title",
+    "body"
+  ],
+  "title": "Finding",
+  "type": "object"
+}
