@@ -348,7 +348,7 @@ Settings are applied in priority order: **CLI flags > env vars > `.code-reviewer
 | `confidence_floor` | `--confidence-floor` | `REVIEW_CONFIDENCE_FLOOR` | `80` | Minimum model confidence percent (1-100) to report a finding |
 | `context_files` | `--context-files` | `REVIEW_CONTEXT_FILES` | — | Directory-scoped guidance files (e.g. `AGENTS.md`), read from the base ref |
 | `temperature` | `--temperature` | `REVIEW_TEMPERATURE` | — | Sampling temperature (0-2); unset keeps the built-in 0.2 |
-| `thinking_level` | `--thinking-level` | `REVIEW_THINKING_LEVEL` | — | `minimal`, `low`, `medium` or `high`; sent as the thinking config of Vertex AI generation requests (ignored with `api_url`); unset sends none |
+| `thinking_level` | `--thinking-level` | `REVIEW_THINKING_LEVEL` | — | `minimal`, `low`, `medium`, `high` or `xhigh`; sent as the thinking config of Vertex AI generation requests (ignored with `api_url`); unset sends none |
 | `response_schema` | `--response-schema` | `REVIEW_RESPONSE_SCHEMA` | `true` | `false` omits the response schema while keeping Gemini JSON MIME mode (`application/json`), relying on the prompt for the JSON shape; never sent with `custom_prompt`, `api_url`, or non-Gemini models |
 | `use_temperature` | `--use-temperature` | `REVIEW_USE_TEMPERATURE` | `true` | `false` sends no temperature on any model call (the model's default applies); conflicts with `temperature` |
 | `extra_rules` | `--extra-rules` | `REVIEW_EXTRA_RULES` | — | Additional prompt rules (free text) |

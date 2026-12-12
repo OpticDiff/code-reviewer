@@ -350,7 +350,7 @@ Settings are applied in priority order: **CLI flags > env vars > `.code-reviewer
 | `--temperature` | Sampling temperature for review calls, 0-2 (unset = built-in 0.2) | — |
 | `--response-schema` | Constrain the Vertex AI Gemini review response with a JSON schema; `--response-schema=false` omits the schema while keeping Gemini JSON MIME mode (`application/json`). Not sent with `--custom-prompt`, `--api-url`, or non-Gemini models | `true` |
 | `--use-temperature` | Send a temperature with model calls; `--use-temperature=false` sends none so the model's own default applies (conflicts with `--temperature`) | `true` |
-| `--thinking-level` | Thinking level sent with Vertex AI model calls: `minimal`, `low`, `medium` or `high` (case-insensitive; unset = send none) | — |
+| `--thinking-level` | Thinking level sent with Vertex AI model calls: `minimal`, `low`, `medium`, `high` or `xhigh` (case-insensitive; unset = send none) | — |
 | `--extra-rules` | Additional prompt rules | — |
 | `--custom-prompt` | Path to custom system prompt file | — |
 | `--dry-run` | Analyze without posting (with `--ci`, the merge request is still read) | `false` |
@@ -418,7 +418,7 @@ Settings are applied in priority order: **CLI flags > env vars > `.code-reviewer
 | `REVIEW_TEMPERATURE` | Sampling temperature for review calls (0-2) | — |
 | `REVIEW_RESPONSE_SCHEMA` | Set to `false` to send no response schema with the Vertex AI review call | `true` |
 | `REVIEW_USE_TEMPERATURE` | Set to `false` to send no temperature on any model call | `true` |
-| `REVIEW_THINKING_LEVEL` | Thinking level for Vertex AI model calls (`minimal`, `low`, `medium`, `high`); invalid values are ignored with a warning | — |
+| `REVIEW_THINKING_LEVEL` | Thinking level for Vertex AI model calls (`minimal`, `low`, `medium`, `high`, `xhigh`); invalid values are ignored with a warning | — |
 | `REVIEW_CUSTOM_PROMPT` | Path to custom system prompt | — |
 | `CODE_REVIEW_PLATFORM_CONFIG` | Platform rules YAML path, comma-separated paths, or glob | — |
 | `CODE_REVIEW_PLATFORM_REVIEW_MD` | Platform guidelines markdown path or glob | — |
@@ -462,7 +462,7 @@ confidence_floor: 80     # Optional: minimum model confidence percent (1-100) to
 temperature: 0           # Optional: sampling temperature (0-2); unset = built-in 0.2
 use_temperature: true    # Optional: false = send no temperature at all (model default applies)
 response_schema: true    # Optional: false = omit the response schema (Gemini still keeps JSON MIME mode)
-thinking_level: high     # Optional: minimal | low | medium | high; unset = send no thinking config
+thinking_level: high     # Optional: minimal | low | medium | high | xhigh; unset = send no thinking config
 focus: [bugs, security]
 context_files: [AGENTS.md]   # Optional: include the nearest AGENTS.md for each changed directory
 min_severity: low
@@ -571,7 +571,7 @@ For repeatable verdicts on unchanged code, `temperature: 0` (or `--temperature 0
 
 Some models deprecate or reject sampling parameters. Google's Gemini 3 documentation, for example, recommends keeping `temperature` at its default and lists it among the deprecated sampling parameters. For such models set `use_temperature: false` (or `--use-temperature=false`, or `REVIEW_USE_TEMPERATURE=false`): the tool then sends no temperature on any call (review, summary, explain, consensus and the agent loop, over Vertex AI or `--api-url`), and the model's own default applies. It cannot be combined with `temperature`. For repeatable verdicts on such models, prefer multi-model consensus (`--models`).
 
-To choose how much a thinking model reasons before answering, set `thinking_level` (or `--thinking-level`, or `REVIEW_THINKING_LEVEL`) to `minimal`, `low`, `medium` or `high`. The level is sent as the `ThinkingConfig` of every Vertex AI generation request (review, summary, explain, consensus and the agent loop) exactly as given, so a model that does not accept it returns its own API error. When unset, no thinking config is sent and the request is unchanged. It is not sent to `--api-url` endpoints, which log a warning and ignore it.
+To choose how much a thinking model reasons before answering, set `thinking_level` (or `--thinking-level`, or `REVIEW_THINKING_LEVEL`) to `minimal`, `low`, `medium`, `high` or `xhigh`. The level is sent as the `ThinkingConfig` of every Vertex AI generation request (review, summary, explain, consensus and the agent loop) exactly as given, so a model that does not accept it returns its own API error. When unset, no thinking config is sent and the request is unchanged. It is not sent to `--api-url` endpoints, which log a warning and ignore it.
 
 On Vertex AI with Gemini models the main review call also sends a response schema, so the API constrains the answer to the JSON the built-in prompt asks for (`summary` and `findings`; `severity` is one of `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`; `file`, `severity`, `category`, `title` and `body` are required, `line` or `old_line` is given as the prompt says). `category` stays a free string because a rule can fix a category the prompt does not list. The schema is not sent when `custom_prompt` is set (a custom prompt defines its own output shape), with non-Gemini Model Garden models (which rely on prompt-instructed JSON), or with `--api-url` (which has no schema negotiation). The summary, explain and intent calls never carry it. Set `response_schema: false` (or `--response-schema=false`, or `REVIEW_RESPONSE_SCHEMA=false`) to omit the schema constraint while keeping Gemini's `application/json` MIME mode and relying on the prompt for the shape. The tolerant parser stays in every case, so fenced or prose-wrapped JSON still parses.
 
@@ -734,6 +734,7 @@ See [`examples/hooks/`](examples/hooks/) for lefthook, Husky, and mise configura
 |---|---|---|---|---|
 | `gemini-3.8-flash` | ⭐ Recommended | 1M | Vertex AI | Fast CI reviews (default) |
 | `gemini-3.1-pro-preview` | ⭐⭐ Best | 1M | Vertex AI | Deep analysis |
+| `gemini-4-argon`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen` | ⭐⭐ Best | 1M | Vertex AI | Gemini 4 family |
 | `claude-sonnet-5` | ⭐⭐ Best | 1M | Vertex AI | Code-focused reviews |
 | `mistral-medium-3` | ⭐ Good | 128k | Vertex AI | Alternative perspective |
 | `qwen3:32b` | ⭐ Good | 32k | Ollama / self-hosted | Local, no cloud needed (32GB RAM) |
