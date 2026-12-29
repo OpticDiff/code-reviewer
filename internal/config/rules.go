@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/OpticDiff/code-reviewer/pkg/rules"
+	"github.com/OpticDiff/code-reviewer/v2/pkg/rules"
 )
 
 // Rule represents a single custom review rule defined in .code-reviewer.yaml.

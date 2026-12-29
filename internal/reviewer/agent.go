@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	providermodel "github.com/OpticDiff/code-reviewer/internal/model"
-	"github.com/OpticDiff/code-reviewer/internal/retry"
-	"github.com/OpticDiff/code-reviewer/pkg/model"
+	providermodel "github.com/OpticDiff/code-reviewer/v2/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/retry"
+	"github.com/OpticDiff/code-reviewer/v2/pkg/model"
 	"google.golang.org/genai"
 )
 

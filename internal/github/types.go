@@ -2,7 +2,7 @@ package github
 
 import (
 	"time"
-	"github.com/OpticDiff/code-reviewer/internal/vcs"
+	"github.com/OpticDiff/code-reviewer/v2/internal/vcs"
 )
 
 // PullFile is a file entry from GET /repos/{owner}/{repo}/pulls/{pr}/files

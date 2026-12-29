@@ -1,6 +1,6 @@
 package config
 
-import "github.com/OpticDiff/code-reviewer/pkg/rules"
+import "github.com/OpticDiff/code-reviewer/v2/pkg/rules"
 
 // Backwards-compatibility aliases for code that imports from internal/config.
 // The canonical API is now in pkg/rules/.

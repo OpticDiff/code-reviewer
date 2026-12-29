@@ -1,6 +1,6 @@
 package vcs
 
-import "github.com/OpticDiff/code-reviewer/pkg/vcs"
+import "github.com/OpticDiff/code-reviewer/v2/pkg/vcs"
 
 type DiffFetcher = vcs.DiffFetcher
 type NotePoster = vcs.NotePoster

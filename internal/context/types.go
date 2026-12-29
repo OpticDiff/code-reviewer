@@ -4,7 +4,7 @@
 // cross-file regressions.
 package context
 
-import "github.com/OpticDiff/code-reviewer/internal/diff"
+import "github.com/OpticDiff/code-reviewer/v2/internal/diff"
 
 // SymbolChange represents a symbol that was modified in the diff.
 type SymbolChange struct {

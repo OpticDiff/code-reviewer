@@ -4,7 +4,7 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/OpticDiff/code-reviewer/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
 )
 
 // Provider finds code related to a diff's changes.

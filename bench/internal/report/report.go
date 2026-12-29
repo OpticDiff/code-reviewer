@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/OpticDiff/code-reviewer/bench/internal/scorer"
+	"github.com/OpticDiff/code-reviewer/v2/bench/internal/scorer"
 )
 
 //nolint:errcheck // fmt.Fprintf errors to display writer are not actionable

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	pkgmodel "github.com/OpticDiff/code-reviewer/pkg/model"
+	pkgmodel "github.com/OpticDiff/code-reviewer/v2/pkg/model"
 )
 
 // Type aliases re-exported from pkg/model for backward compatibility.

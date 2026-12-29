@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/OpticDiff/code-reviewer/bench/internal/dataset"
-	"github.com/OpticDiff/code-reviewer/internal/config"
-	"github.com/OpticDiff/code-reviewer/internal/model"
-	"github.com/OpticDiff/code-reviewer/internal/reviewer"
+	"github.com/OpticDiff/code-reviewer/v2/bench/internal/dataset"
+	"github.com/OpticDiff/code-reviewer/v2/internal/config"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/reviewer"
 )
 
 type Mode string

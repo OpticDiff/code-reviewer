@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/OpticDiff/code-reviewer/internal/vcs"
+	"github.com/OpticDiff/code-reviewer/v2/internal/vcs"
 )
 
 // currentUser returns the login of the account the client authenticates as.

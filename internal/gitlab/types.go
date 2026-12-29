@@ -5,7 +5,7 @@ package gitlab
 import (
 	"time"
 
-	"github.com/OpticDiff/code-reviewer/internal/vcs"
+	"github.com/OpticDiff/code-reviewer/v2/internal/vcs"
 )
 
 // MergeRequest is the response from GET /projects/:id/merge_requests/:iid.

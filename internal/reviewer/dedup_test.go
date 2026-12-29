@@ -3,7 +3,7 @@ package reviewer
 import (
 	"testing"
 
-	"github.com/OpticDiff/code-reviewer/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
 )
 
 func TestDedup_ExactMatch(t *testing.T) {

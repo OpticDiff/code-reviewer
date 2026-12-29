@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/OpticDiff/code-reviewer/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
 )
 
 // maxListedFiles caps the changed-file overview so it stays small on very

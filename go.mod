@@ -1,9 +1,6 @@
-module github.com/OpticDiff/code-reviewer
+module github.com/OpticDiff/code-reviewer/v2
 
 go 1.26.1
-
-// Legacy releases prior to the clean OSS boundary cut at v0.31.0 are retracted.
-retract [v0.2.0, v0.30.0]
 
 require (
 	github.com/google/go-cmp v0.7.0

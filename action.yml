@@ -8,9 +8,9 @@ branding:
 
 inputs:
   version:
-    description: "Release tag of OpticDiff/code-reviewer to install (e.g. v0.31.0 or latest)"
+    description: "Release tag of OpticDiff/code-reviewer to install (e.g. v2.0.0 or latest)"
     required: false
-    default: "v0.31.0"
+    default: "v2.0.0"
   github-token:
     description: "GitHub token used for release lookup and artifact attestation verification"
     required: false

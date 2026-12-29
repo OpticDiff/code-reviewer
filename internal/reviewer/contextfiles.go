@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/OpticDiff/code-reviewer/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
 )
 
 // maxContextBytes caps the combined size of all directory-scoped context files

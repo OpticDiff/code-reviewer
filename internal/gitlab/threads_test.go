@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/OpticDiff/code-reviewer/internal/vcs"
+	"github.com/OpticDiff/code-reviewer/v2/internal/vcs"
 )
 
 const testMarker = "<!-- code-reviewer -->"

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpticDiff/code-reviewer/internal/diff"
-	"github.com/OpticDiff/code-reviewer/internal/model"
-	"github.com/OpticDiff/code-reviewer/internal/vcs"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/vcs"
 )
 
 // addedDiffs builds a diff in which every line of main.go is added, numbered from 1.
