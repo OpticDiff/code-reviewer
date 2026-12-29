@@ -1,0 +1,170 @@
+# .code-reviewer.yaml — per-repo configuration
+# Place this file in your repository root.
+# All settings can be overridden by environment variables or CLI flags.
+
+# Vertex AI model to use for reviews.
+# Options: gemini-3.8-flash (default), gemini-3.1-pro-preview, claude-sonnet-5, etc.
+model: gemini-3.8-flash
+
+# Explicit context window limit in tokens (overrides built-in model context window table).
+# Useful for custom/self-hosted models or OpenAI-compatible proxies with custom context windows.
+# token_limit: 1000000
+
+# Include the nearest directory-level guidance file (e.g. AGENTS.md) for each changed
+# directory. Read from the base ref in CI mode. Plain file names only; off by default.
+# context_files: [AGENTS.md]
+
+# Minimum model confidence (percent, 1-100) required to report a finding.
+# Raise it to cut noise, lower it to surface more speculative findings. Default: 80.
+# Only the built-in system prompt is adjusted; a custom_prompt must state its own threshold.
+# confidence_floor: 80
+
+# Sampling temperature for review calls (0-2). Unset keeps the built-in default (0.2).
+# Lower values make verdicts more repeatable on unchanged code.
+# temperature: 0
+
+# Send a temperature at all (default: true). Set to false to send none on any model
+# call, so the model's own default applies. Some models deprecate or reject sampling
+# parameters. Cannot be combined with temperature.
+# use_temperature: false
+
+# Constrain the Vertex AI Gemini review response with a JSON schema (default true).
+# false omits the schema while keeping Gemini JSON MIME mode (application/json).
+# Never sent with custom_prompt, api_url, or non-Gemini models.
+# response_schema: false
+
+# Thinking level sent with Vertex AI model calls: minimal, low, medium or high.
+# Unset sends no thinking config. Passed to the model as given; a model that does
+# not accept it returns an API error. Not sent to api_url endpoints.
+# thinking_level: high
+
+# Multiple models for consensus review (CLI-only: --models flag).
+# Runs all models in parallel and deduplicates findings.
+# Consensus activates only with 2+ models; single model uses the normal path.
+# Example: code-reviewer --models gemini-3.8-flash,gemini-3.1-pro-preview
+#
+# Consensus threshold (CLI-only: --consensus-threshold flag, default: 2).
+# Minimum number of models that must agree on a finding.
+
+# Review focus areas. Options: all, bugs, security, performance, style, docs.
+focus: [bugs, security]
+
+# Minimum severity to report. Options: low (default), medium, high, critical.
+min_severity: low
+
+# How to post comments to GitLab MRs.
+# comment_mode: notes
+# discussions: inline diff-anchored comments (needs PAT with api scope)
+comment_mode: notes
+
+# cleanup_mode: delete    # How to handle previous bot comments (delete or resolve)
+
+# dismissal_mode: any     # What dismisses a HIGH/CRITICAL finding's thread: any (a reply or a resolution) or resolve_only (a resolution only)
+
+# update_description: false  # Inject review summary into MR/PR description
+# auto_approve: false        # Automatically approve MR/PR on clean review (CI mode)
+# auto_fix_remote: false     # Automatically apply appliable inline suggestions via the GitLab Suggestions API (CI mode, requires comment_mode: discussions)
+
+# output_json: false         # Output results as JSON instead of posting
+# sast_output: gl-sast-report.json # Export findings to native GitLab SAST report
+
+# summarize: false           # Generate MR summary instead of review
+# summary_update_description: false # Update MR description with the generated summary
+
+# intent_review: true        # Enable two-pass intent-aware review (default: true in CI)
+
+# Severities of the intent-aware rules (off, low, medium, high, critical).
+# Omitted entries keep the defaults shown.
+# intent_checks:
+#   missing_tests:    { severity: high }
+#   behaviour_change: { severity: high }
+#   breaking_changes:
+#     severity: high
+#     documented_in: ["CHANGELOG.md", "proto/**", "MR_DESCRIPTION"]
+#   scope_creep:      { severity: medium }
+#   stack_aware: false   # Report missing_tests as low when the target is not the default branch
+
+# Commit message triggers that force a full PR/MR re-review in incremental mode.
+# When any of these strings appear in the latest commit message, incremental filtering
+# and review caching are bypassed, re-evaluating all files in the PR/MR.
+# Default: ["[re-review]", "[full-review]"]
+# re_review_triggers:
+#   - "[re-review]"
+#   - "[full-review]"
+
+# Cache settings — skip re-reviewing identical file diffs.
+# cache_dir: ~/.cache/code-reviewer  # Default location
+# no_cache: false                      # Set to true to disable caching
+# cache_max_age: 7d                    # Auto-expire entries (default: 7 days)
+
+# How to handle diffs that exceed the model's context window.
+# fail: error out with a helpful message (default, forces smaller MRs)
+# split: auto-split into chunks and merge results
+chunk_strategy: fail
+
+# With chunk_strategy: split, pack chunks to this many estimated tokens instead
+# of 80% of the context limit. Smaller chunks mean shorter requests. A file
+# larger than the target gets a chunk of its own. 0 or unset keeps the default.
+# chunk_target_tokens: 150000
+
+# Review up to this many chunks at once. Results are merged in chunk order.
+# 1 or unset reviews one chunk at a time.
+# chunk_concurrency: 4
+
+# File patterns to exclude from review (glob syntax).
+excluded_patterns:
+  - "go.sum"
+  - "*.lock"
+  - "package-lock.json"
+  - "yarn.lock"
+  - "vendor/*"
+  - "node_modules/*"
+  - "*.pb.go"
+  - "generated/*"
+
+# Custom system prompt file (replaces the built-in default prompt).
+# Focus overlays and extra_rules are still appended.
+# See examples/prompts/ for ready-to-use alternatives:
+#   security-audit.md — AppSec specialist with OWASP/CWE focus
+#   strict.md         — Pre-release gate, catches everything
+#   quick.md          — Only merge-blocking bugs
+#   architecture.md   — System design and coupling review
+# custom_prompt: .review-prompts/our-team.md
+
+# Additional review rules appended to the AI prompt.
+# Use this for team-specific or repo-specific conventions.
+# Works with both the default and any custom prompt.
+extra_rules: |
+  Always flag raw SQL string concatenation.
+  Ensure all gRPC handlers propagate context.
+  Check that zerolog is used instead of log/fmt for logging.
+
+# Platform governance settings (paths, comma-separated paths, or globs).
+# platform_config: ".platform/rules/*.yaml"
+# platform_review_md: ".platform/guidelines/*.md"
+
+# LLM proxy URL for observability and cost tracking.
+# Routes all Vertex AI model calls through the proxy.
+# Supports any OpenAI-compatible observability proxy.
+# proxy_url: http://localhost:8181/proxy/google/
+
+# Maximum total tokens (input+output) per review.
+# 0 or omitted = unlimited.
+# max_tokens: 100000
+
+# OpenAI-compatible API endpoint URL.
+# Use this instead of Vertex AI to connect to Ollama, vLLM, OpenRouter, etc.
+# When set, GOOGLE_CLOUD_PROJECT is not required.
+# api_url: http://localhost:11434/v1
+
+# Which findings the agent refinement loop (--agent) verifies with tool calls.
+# "all" (default) or "high_severity_only" to spend tokens only on HIGH and
+# CRITICAL findings. Has no effect unless the loop is enabled (--agent or
+# agent_loop: true). Verdicts are recorded in the audit log.
+# agent_scope: high_severity_only
+
+# NOTE: The following settings are CLI/env-only and cannot be set in YAML:
+#   --models / --consensus-threshold (multi-model consensus)
+#   --api-key / REVIEW_API_KEY
+#   --no-context, --incremental, --sarif, --no-color
+# See README.md for the full CLI flags and env vars reference.

@@ -1,0 +1,23 @@
+name: Persona Evaluation
+
+on:
+  workflow_dispatch:
+    # Manual triggers only; run evaluations locally or with Workload Identity Federation.
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    name: Persona Isolation
+    runs-on: ubuntu-latest
+    # Only run in the main repo, not forks
+    if: github.repository == 'OpticDiff/code-reviewer'
+    steps:
+      - name: Notice
+        run: |
+          echo "Persona evaluation is disabled in public CI (no static cloud credentials or public artifact uploads)."
+          echo "Run locally with your configured provider credentials: go test -tags=eval ./eval/ -v -timeout=600s -count=1"
