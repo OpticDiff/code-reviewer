@@ -1,0 +1,25 @@
+version: v2
+plugins:
+  - local: protoc-gen-proto2type
+    out: internal/model/schemas
+    opt:
+      - lang=jsonschema
+      - jsonschema_preset=gemini
+      - jsonschema_root_message=ModelReviewResponse
+      - jsonschema_exclude_output_only=true
+      - output_file=review_response_gemini.schema.json
+  - local: protoc-gen-proto2type
+    out: internal/model/schemas
+    opt:
+      - lang=jsonschema
+      - jsonschema_preset=openai-strict
+      - jsonschema_root_message=ModelReviewResponse
+      - jsonschema_exclude_output_only=true
+      - output_file=review_response_openai_strict.schema.json
+  - local: protoc-gen-proto2type
+    out: internal/model/schemas
+    opt:
+      - lang=jsonschema
+      - jsonschema_preset=gemini
+      - jsonschema_root_message=Finding
+      - output_file=finding_full_gemini.schema.json

@@ -2,15 +2,15 @@ module github.com/OpticDiff/code-reviewer
 
 go 1.26.1
 
-// Legacy releases prior to the clean OSS boundary cut at v0.29.0 are retracted.
-retract [v0.4.0, v0.28.0]
+// Legacy releases prior to the clean OSS boundary cut at v0.31.0 are retracted.
+retract [v0.2.0, v0.30.0]
 
 require (
 	github.com/google/go-cmp v0.7.0
 	github.com/odvcencio/gotreesitter v0.36.0
 	golang.org/x/oauth2 v0.36.0
 	golang.org/x/term v0.47.0
-	google.golang.org/genai v1.52.0
+	google.golang.org/genai v1.79.1
 	gopkg.in/yaml.v3 v3.0.1
 )
 

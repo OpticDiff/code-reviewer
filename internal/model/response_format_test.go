@@ -221,3 +221,73 @@ func TestHTTPChatter_ResponseFormat(t *testing.T) {
 		t.Errorf("request[3] must omit response_format when EnableResponseSchema is false, got %v", captured[3]["response_format"])
 	}
 }
+
+func TestReviewResponseFormat_EmbeddedOpenAIStrict(t *testing.T) {
+	rf := reviewResponseFormat()
+	if rf == nil || rf.Type != "json_schema" || rf.JSONSchema == nil {
+		t.Fatalf("unexpected reviewResponseFormat: %+v", rf)
+	}
+	if rf.JSONSchema.Name != "code_review" || !rf.JSONSchema.Strict {
+		t.Errorf("json_schema metadata = %+v", rf.JSONSchema)
+	}
+
+	root := rf.JSONSchema.Schema
+	if root["type"] != "object" || root["additionalProperties"] != false {
+		t.Fatalf("unexpected root schema: %v", root)
+	}
+	rootReq, _ := root["required"].([]any)
+	if !reflect.DeepEqual(rootReq, []any{"summary", "findings"}) {
+		t.Errorf("root required = %v, want [summary findings]", rootReq)
+	}
+
+	rootProps := root["properties"].(map[string]any)
+	findingsItems := rootProps["findings"].(map[string]any)["items"].(map[string]any)
+	if findingsItems["$ref"] != "#/$defs/Finding" {
+		t.Errorf("findings.items.$ref = %v, want #/$defs/Finding", findingsItems["$ref"])
+	}
+
+	defs := root["$defs"].(map[string]any)
+	finding := defs["Finding"].(map[string]any)
+	if finding["additionalProperties"] != false {
+		t.Errorf("Finding.additionalProperties = %v, want false", finding["additionalProperties"])
+	}
+
+	props := finding["properties"].(map[string]any)
+	for hidden := range reviewerSetFindingFields {
+		if _, exists := props[hidden]; exists {
+			t.Errorf("OUTPUT_ONLY field %q must not appear in strict Finding schema", hidden)
+		}
+	}
+
+	req := finding["required"].([]any)
+	if len(req) != len(props) {
+		t.Errorf("strict required len = %d, want all %d properties", len(req), len(props))
+	}
+
+	for _, optField := range []string{"line", "old_line", "end_line", "rule_name", "suggestion", "code_snippet", "existing_code"} {
+		prop := props[optField].(map[string]any)
+		types, ok := prop["type"].([]any)
+		if !ok || len(types) != 2 || types[1] != "null" {
+			t.Errorf("optional field %q type = %v, want [<type>, \"null\"]", optField, prop["type"])
+		}
+	}
+
+	for _, reqField := range []string{"file", "severity", "category", "title", "body"} {
+		prop := props[reqField].(map[string]any)
+		if _, isStr := prop["type"].(string); !isStr {
+			t.Errorf("required field %q type = %T (%v), want non-null scalar string", reqField, prop["type"], prop["type"])
+		}
+	}
+
+	sev := props["severity"].(map[string]any)
+	if !reflect.DeepEqual(sev["enum"], []any{"CRITICAL", "HIGH", "MEDIUM", "LOW"}) {
+		t.Errorf("severity.enum = %v, want %v", sev["enum"], ReviewSeverities)
+	}
+
+	// Mutating the returned map must not leak across calls.
+	root["required"] = []any{"mutated"}
+	rf2 := reviewResponseFormat()
+	if !reflect.DeepEqual(rf2.JSONSchema.Schema["required"], []any{"summary", "findings"}) {
+		t.Errorf("reviewResponseFormat reused shared map: %v", rf2.JSONSchema.Schema["required"])
+	}
+}

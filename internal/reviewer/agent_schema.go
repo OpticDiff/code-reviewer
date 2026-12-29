@@ -1,6 +1,10 @@
 package reviewer
 
-import "google.golang.org/genai"
+import (
+	"google.golang.org/genai"
+
+	"github.com/OpticDiff/code-reviewer/internal/model"
+)
 
 // agentResponseSchema constrains the refinement model to the JSON protocol
 // described in the system prompt. The prompt alone is not enough: a model may
@@ -42,7 +46,7 @@ func agentResponseSchema(withTools bool) *genai.Schema {
 			Type: genai.TypeObject,
 			Properties: map[string]*genai.Schema{
 				"action":   {Type: genai.TypeString, Enum: []string{"findings"}},
-				"findings": {Type: genai.TypeArray, Items: findingSchema(str, num)},
+				"findings": {Type: genai.TypeArray, Items: findingSchema()},
 			},
 			Required:         []string{"action", "findings"},
 			PropertyOrdering: []string{"action", "findings"},
@@ -55,21 +59,14 @@ func agentResponseSchema(withTools bool) *genai.Schema {
 	)}
 }
 
-// findingSchema mirrors model.Finding's JSON fields. A refined finding replaces
-// the initial one, so a field missing here would be dropped from the result.
-// Location and content fields are required: the API treats any other field as
-// optional, and a refined finding without its line or old_line no longer
-// matches its initial finding, which would silently dismiss it.
-func findingSchema(str, num *genai.Schema) *genai.Schema {
-	return &genai.Schema{
-		Type: genai.TypeObject,
-		Properties: map[string]*genai.Schema{
-			"file": str, "line": num, "old_line": num, "end_line": num,
-			"severity": str, "category": str, "title": str, "body": str,
-			"suggestion": str, "code_snippet": str, "existing_code": str,
-			"rule_name": str, "rule_source": str, "rule_file": str, "rule_url": str,
-			"fingerprint": str, "anchor": str, "anchor_lines": num,
-		},
-		Required: []string{"file", "line", "old_line", "severity", "category", "title", "body"},
-	}
+// findingSchema mirrors model.Finding's JSON fields using the canonical proto
+// contract. A refined finding replaces the initial one, so a field missing
+// here would be dropped from the result. Location and content fields are
+// required: the API treats any other field as optional, and a refined finding
+// without its line or old_line no longer matches its initial finding, which
+// would silently dismiss it.
+func findingSchema() *genai.Schema {
+	s := model.RefinementFindingSchema()
+	s.Required = []string{"file", "line", "old_line", "severity", "category", "title", "body"}
+	return s
 }

@@ -28,7 +28,7 @@
 
 ---
 
-> **History Reset Notice (`v0.29.0`)**: Starting at `v0.29.0`, `OpticDiff/code-reviewer` ships from a clean open-source history boundary. Releases `v0.4.0` through `v0.28.0` are retracted in `go.mod`; please upgrade to `v0.29.0` or newer.
+> **History Reset Notice (`v0.31.0`)**: Starting at `v0.31.0`, `OpticDiff/code-reviewer` ships from a clean open-source history boundary. Releases `v0.2.0` through `v0.30.0` are retracted in `go.mod`; please upgrade to `v0.31.0` or newer.
 
 ## Why code-reviewer?
 
@@ -257,7 +257,7 @@ See [`.gitlab-ci.example.yml`](.gitlab-ci.example.yml) for the full setup.
 
 ### GitHub Actions
 
-Use the composite action directly from [`OpticDiff/code-reviewer@v0.29.0`](action.yml) (or [`OpticDiff/code-reviewer-action@v1`](https://github.com/OpticDiff/code-reviewer-action)):
+Use the composite action directly from [`OpticDiff/code-reviewer@v0.31.0`](action.yml) (or [`OpticDiff/code-reviewer-action@v1`](https://github.com/OpticDiff/code-reviewer-action)):
 
 The action verifies release artifact provenance with `gh attestation verify`, so caller workflows should grant:
 
@@ -270,7 +270,7 @@ permissions:
 
 ```yaml
 # Self-hosted (Ollama) — zero auth, no cloud
-- uses: OpticDiff/code-reviewer@v0.29.0
+- uses: OpticDiff/code-reviewer@v0.31.0
   with:
     model: qwen3:8b
     api-url: http://ollama:11434/v1
@@ -286,7 +286,7 @@ permissions:
   with:
     workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
     service_account: ${{ secrets.WIF_SA }}
-- uses: OpticDiff/code-reviewer@v0.29.0
+- uses: OpticDiff/code-reviewer@v0.31.0
   with:
     project-id: ${{ secrets.GCP_PROJECT }}
     incremental: "true"
@@ -715,7 +715,7 @@ Also works with the [pre-commit](https://pre-commit.com) framework:
 ```yaml
 # .pre-commit-config.yaml
 - repo: https://github.com/OpticDiff/code-reviewer
-  rev: v0.29.0
+  rev: v0.31.0
   hooks:
     - id: code-review
       stages: [pre-push]
@@ -912,8 +912,8 @@ CI runs **build**, **test**, and **lint** as 3 parallel jobs. [CodeRabbit](https
 Releases are automated via [GoReleaser](https://goreleaser.com). Tag a version to publish binaries to GitHub Releases:
 
 ```bash
-git tag -a v0.29.0 -m "v0.29.0"
-git push origin v0.29.0
+git tag -a v0.31.0 -m "v0.31.0"
+git push origin v0.31.0
 # → GitHub Actions: test → build 6 binaries → publish to Releases
 ```
 
