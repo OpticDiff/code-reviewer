@@ -29,6 +29,8 @@ type ExpectedResult struct {
 type ExpectedFinding struct {
 	File      string `json:"file"`
 	Line      int    `json:"line"`
+	OldLine   int    `json:"old_line,omitempty"`
+	RuleID    string `json:"rule_id,omitempty"`
 	Severity  string `json:"severity"`
 	Category  string `json:"category"`
 	Title     string `json:"title"`
@@ -38,6 +40,8 @@ type ExpectedFinding struct {
 type FalsePositive struct {
 	File        string `json:"file"`
 	Line        int    `json:"line"`
+	OldLine     int    `json:"old_line,omitempty"`
+	RuleID      string `json:"rule_id,omitempty"`
 	Category    string `json:"category"`
 	Description string `json:"description"`
 }

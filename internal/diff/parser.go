@@ -187,6 +187,9 @@ func parseHunkHeader(line string) (*Hunk, error) {
 
 	// Strip @@ markers.
 	line = strings.TrimPrefix(line, "@@")
+	if len(line) < 2 {
+		return nil, fmt.Errorf("malformed hunk header")
+	}
 	idx := strings.Index(line[1:], "@@")
 	if idx < 0 {
 		return nil, fmt.Errorf("malformed hunk header")

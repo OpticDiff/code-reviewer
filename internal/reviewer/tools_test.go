@@ -241,3 +241,25 @@ func TestExecute_UnknownTool(t *testing.T) {
 		t.Errorf("expected unknown tool error, got %v", res.Error)
 	}
 }
+
+func TestFindDefinition_SkipsSymlinkEscape(t *testing.T) {
+	tmp := t.TempDir()
+	outside := t.TempDir()
+	reg := NewToolRegistry(tmp)
+
+	secret := filepath.Join(outside, "secret.go")
+	if err := os.WriteFile(secret, []byte("package outside\nfunc SecretSym() {}\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secret, filepath.Join(tmp, "link.go")); err != nil {
+		t.Fatal(err)
+	}
+
+	res := reg.Execute(context.Background(), "find_definition", map[string]any{"symbol": "SecretSym"})
+	if res.Error != "" {
+		t.Fatalf("unexpected error: %s", res.Error)
+	}
+	if !strings.Contains(res.Output, "No definitions found") {
+		t.Errorf("expected symlinked file to be skipped, got %q", res.Output)
+	}
+}
