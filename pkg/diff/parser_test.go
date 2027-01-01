@@ -235,3 +235,42 @@ func TestParse_OversizedLineMarksIncomplete(t *testing.T) {
 		t.Errorf("expected clean after.go after oversized line, got %+v", diffs[1])
 	}
 }
+
+func TestParse_HeaderlessZeroHunkRenameFollowedByFile(t *testing.T) {
+	input := "--- a/old.go\n+++ b/new.go\n\n--- a/same.go\n+++ b/same.go\n@@ -1 +1 @@\n-a\n+b\n"
+
+	diffs, err := Parse(strings.NewReader(input))
+	if err != nil {
+		t.Fatalf("Parse() error: %v", err)
+	}
+	if len(diffs) != 2 {
+		t.Fatalf("expected 2 diffs, got %d: %+v", len(diffs), diffs)
+	}
+	if diffs[0].OldPath != "old.go" || diffs[0].NewPath != "new.go" || len(diffs[0].Hunks) != 0 {
+		t.Errorf("diffs[0] = %+v, want (old.go -> new.go, 0 hunks)", diffs[0])
+	}
+	if diffs[1].OldPath != "same.go" || diffs[1].NewPath != "same.go" || len(diffs[1].Hunks) != 1 {
+		t.Errorf("diffs[1] = %+v, want (same.go -> same.go, 1 hunk)", diffs[1])
+	}
+}
+
+func TestParse_HeaderlessZeroHunkEmptyNewAndDeleteFollowedByFile(t *testing.T) {
+	input := "--- /dev/null\n+++ b/empty.go\n--- a/gone.go\n+++ /dev/null\n--- a/live.go\n+++ b/live.go\n@@ -1 +1 @@\n-x\n+y\n"
+
+	diffs, err := Parse(strings.NewReader(input))
+	if err != nil {
+		t.Fatalf("Parse() error: %v", err)
+	}
+	if len(diffs) != 3 {
+		t.Fatalf("expected 3 diffs, got %d: %+v", len(diffs), diffs)
+	}
+	if !diffs[0].IsNew || diffs[0].OldPath != "" || diffs[0].NewPath != "empty.go" || len(diffs[0].Hunks) != 0 {
+		t.Errorf("diffs[0] = %+v, want new empty.go with 0 hunks", diffs[0])
+	}
+	if !diffs[1].IsDelete || diffs[1].OldPath != "gone.go" || diffs[1].NewPath != "" || len(diffs[1].Hunks) != 0 {
+		t.Errorf("diffs[1] = %+v, want deleted gone.go with 0 hunks", diffs[1])
+	}
+	if diffs[2].OldPath != "live.go" || diffs[2].NewPath != "live.go" || len(diffs[2].Hunks) != 1 {
+		t.Errorf("diffs[2] = %+v, want live.go with 1 hunk", diffs[2])
+	}
+}
