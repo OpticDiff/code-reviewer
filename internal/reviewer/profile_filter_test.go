@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/OpticDiff/code-reviewer/internal/config"
-	"github.com/OpticDiff/code-reviewer/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/config"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
 )
 
 func TestFilterPlatformFindings(t *testing.T) {

@@ -3,7 +3,7 @@ package reviewer
 import (
 	"testing"
 
-	"github.com/OpticDiff/code-reviewer/internal/config"
+	"github.com/OpticDiff/code-reviewer/v2/internal/config"
 )
 
 func TestEvaluateAutoApprove(t *testing.T) {

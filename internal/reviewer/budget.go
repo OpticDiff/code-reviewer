@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/OpticDiff/code-reviewer/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
 )
 
 // CostEstimate holds pre-flight token estimates for a review run.

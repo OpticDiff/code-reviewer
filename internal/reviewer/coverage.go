@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/OpticDiff/code-reviewer/internal/diff"
-	"github.com/OpticDiff/code-reviewer/internal/vcs"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/vcs"
 )
 
 // Reasons a file was not reviewed, as reported in the audit log and the

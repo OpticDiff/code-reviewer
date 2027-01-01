@@ -3,9 +3,9 @@ package reviewer
 import (
 	"testing"
 
-	"github.com/OpticDiff/code-reviewer/internal/config"
-	"github.com/OpticDiff/code-reviewer/internal/diff"
-	"github.com/OpticDiff/code-reviewer/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/config"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
 )
 
 // TestEnforceRuleAttribution_PlatformRule verifies deterministic attribution and severity locking for platform rules.

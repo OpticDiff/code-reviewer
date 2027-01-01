@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/OpticDiff/code-reviewer/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
 )
 
 // ApplyFix holds metadata about a single applied fix.

@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/OpticDiff/code-reviewer/internal/retry"
+	"github.com/OpticDiff/code-reviewer/v2/internal/retry"
 	"google.golang.org/genai"
 )
 

@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/OpticDiff/code-reviewer/internal/diff"
-	"github.com/OpticDiff/code-reviewer/internal/model"
-	"github.com/OpticDiff/code-reviewer/internal/vcs"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/vcs"
 )
 
 // newSideLines returns the trimmed new-side lines of file's diff, keyed by

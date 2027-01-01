@@ -11,15 +11,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OpticDiff/code-reviewer/internal/cache"
-	"github.com/OpticDiff/code-reviewer/internal/config"
-	ctxpkg "github.com/OpticDiff/code-reviewer/internal/context"
-	gh "github.com/OpticDiff/code-reviewer/internal/github"
-	"github.com/OpticDiff/code-reviewer/internal/gitlab"
-	"github.com/OpticDiff/code-reviewer/internal/hook"
-	"github.com/OpticDiff/code-reviewer/internal/initcmd"
-	"github.com/OpticDiff/code-reviewer/internal/model"
-	"github.com/OpticDiff/code-reviewer/internal/reviewer"
+	"github.com/OpticDiff/code-reviewer/v2/internal/cache"
+	"github.com/OpticDiff/code-reviewer/v2/internal/config"
+	ctxpkg "github.com/OpticDiff/code-reviewer/v2/internal/context"
+	gh "github.com/OpticDiff/code-reviewer/v2/internal/github"
+	"github.com/OpticDiff/code-reviewer/v2/internal/gitlab"
+	"github.com/OpticDiff/code-reviewer/v2/internal/hook"
+	"github.com/OpticDiff/code-reviewer/v2/internal/initcmd"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/reviewer"
 )
 
 // version is set at build time via -ldflags "-X main.version=...".

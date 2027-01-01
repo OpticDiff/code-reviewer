@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/OpticDiff/code-reviewer/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
 )
 
 // ScopeAssessment holds the result of a pre-flight scope check.

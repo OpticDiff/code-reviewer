@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OpticDiff/code-reviewer/internal/vcs"
+	"github.com/OpticDiff/code-reviewer/v2/internal/vcs"
 )
 
 // maxResponseBytes caps a single API response; var so tests can lower it.

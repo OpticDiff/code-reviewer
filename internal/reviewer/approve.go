@@ -3,7 +3,7 @@ package reviewer
 import (
 	"fmt"
 
-	"github.com/OpticDiff/code-reviewer/internal/config"
+	"github.com/OpticDiff/code-reviewer/v2/internal/config"
 )
 
 // ApprovalDecision captures whether auto-approval is safe and why/why not.

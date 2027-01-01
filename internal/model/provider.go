@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/OpticDiff/code-reviewer/internal/retry"
-	pkgmodel "github.com/OpticDiff/code-reviewer/pkg/model"
-	"github.com/OpticDiff/code-reviewer/pkg/repair"
+	"github.com/OpticDiff/code-reviewer/v2/internal/retry"
+	pkgmodel "github.com/OpticDiff/code-reviewer/v2/pkg/model"
+	"github.com/OpticDiff/code-reviewer/v2/pkg/repair"
 	"google.golang.org/genai"
 )
 

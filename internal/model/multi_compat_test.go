@@ -6,7 +6,7 @@ package model
 import (
 	"context"
 
-	pkgmodel "github.com/OpticDiff/code-reviewer/pkg/model"
+	pkgmodel "github.com/OpticDiff/code-reviewer/v2/pkg/model"
 )
 
 // findingsMatch delegates to the exported function for backward compat in tests.

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpticDiff/code-reviewer/internal/config"
-	"github.com/OpticDiff/code-reviewer/internal/diff"
-	"github.com/OpticDiff/code-reviewer/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/config"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
 )
 
 // explainMockModel implements ModelReviewer and ExplainProvider.

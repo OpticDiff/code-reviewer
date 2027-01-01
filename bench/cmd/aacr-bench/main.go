@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/OpticDiff/code-reviewer/bench/internal/report"
-	"github.com/OpticDiff/code-reviewer/bench/internal/runner"
-	"github.com/OpticDiff/code-reviewer/bench/internal/scorer"
-	"github.com/OpticDiff/code-reviewer/internal/model"
-	"github.com/OpticDiff/code-reviewer/internal/reviewer"
+	"github.com/OpticDiff/code-reviewer/v2/bench/internal/report"
+	"github.com/OpticDiff/code-reviewer/v2/bench/internal/runner"
+	"github.com/OpticDiff/code-reviewer/v2/bench/internal/scorer"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/reviewer"
 )
 
 func main() {

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OpticDiff/code-reviewer/internal/config"
-	"github.com/OpticDiff/code-reviewer/pkg/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/config"
+	"github.com/OpticDiff/code-reviewer/v2/pkg/model"
 	"google.golang.org/genai"
 )
 

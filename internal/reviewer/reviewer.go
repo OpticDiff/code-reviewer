@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OpticDiff/code-reviewer/internal/cache"
-	"github.com/OpticDiff/code-reviewer/internal/config"
-	ctxpkg "github.com/OpticDiff/code-reviewer/internal/context"
-	"github.com/OpticDiff/code-reviewer/internal/diff"
-	"github.com/OpticDiff/code-reviewer/internal/model"
-	"github.com/OpticDiff/code-reviewer/internal/vcs"
+	"github.com/OpticDiff/code-reviewer/v2/internal/cache"
+	"github.com/OpticDiff/code-reviewer/v2/internal/config"
+	ctxpkg "github.com/OpticDiff/code-reviewer/v2/internal/context"
+	"github.com/OpticDiff/code-reviewer/v2/internal/diff"
+	"github.com/OpticDiff/code-reviewer/v2/internal/model"
+	"github.com/OpticDiff/code-reviewer/v2/internal/vcs"
 )
 
 // DiffSource provides diffs for review. Extracted for testability.

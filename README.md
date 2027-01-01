@@ -28,7 +28,7 @@
 
 ---
 
-> **History Reset Notice (`v0.31.0`)**: Starting at `v0.31.0`, `OpticDiff/code-reviewer` ships from a clean open-source history boundary. Releases `v0.2.0` through `v0.30.0` are retracted in `go.mod`; please upgrade to `v0.31.0` or newer.
+> **Module Path (`v2.0.0`) & History Reset Notice (`v0.31.0`)**: Starting at `v2.0.0`, the Go module path is `github.com/OpticDiff/code-reviewer/v2` (install with `go install github.com/OpticDiff/code-reviewer/v2/cmd/code-reviewer@v2.0.0`). Earlier clean OSS releases started at `v0.31.0`, and retractions for `v0.2.0` through `v0.30.0` remain on the `v0` module track (`v0.32.x`).
 
 ## Why code-reviewer?
 
@@ -95,7 +95,7 @@ nix profile install github:OpticDiff/code-reviewer
 mise use -g ubi:OpticDiff/code-reviewer
 
 # Go
-go install github.com/OpticDiff/code-reviewer/cmd/code-reviewer@latest
+go install github.com/OpticDiff/code-reviewer/v2/cmd/code-reviewer@v2.0.0
 
 # Docker
 docker pull ghcr.io/opticdiff/code-reviewer:latest
@@ -257,7 +257,7 @@ See [`.gitlab-ci.example.yml`](.gitlab-ci.example.yml) for the full setup.
 
 ### GitHub Actions
 
-Use the composite action directly from [`OpticDiff/code-reviewer@v0.31.0`](action.yml) (or [`OpticDiff/code-reviewer-action@v1`](https://github.com/OpticDiff/code-reviewer-action)):
+Use the composite action directly from [`OpticDiff/code-reviewer@v2.0.0`](action.yml) (or floating major tag `OpticDiff/code-reviewer@v2`, or [`OpticDiff/code-reviewer-action@v1`](https://github.com/OpticDiff/code-reviewer-action)):
 
 The action verifies release artifact provenance with `gh attestation verify`, so caller workflows should grant:
 
@@ -270,7 +270,7 @@ permissions:
 
 ```yaml
 # Self-hosted (Ollama) — zero auth, no cloud
-- uses: OpticDiff/code-reviewer@v0.31.0
+- uses: OpticDiff/code-reviewer@v2.0.0
   with:
     model: qwen3:8b
     api-url: http://ollama:11434/v1
@@ -286,7 +286,7 @@ permissions:
   with:
     workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
     service_account: ${{ secrets.WIF_SA }}
-- uses: OpticDiff/code-reviewer@v0.31.0
+- uses: OpticDiff/code-reviewer@v2.0.0
   with:
     project-id: ${{ secrets.GCP_PROJECT }}
     incremental: "true"
@@ -912,8 +912,8 @@ CI runs **build**, **test**, and **lint** as 3 parallel jobs. [CodeRabbit](https
 Releases are automated via [GoReleaser](https://goreleaser.com). Tag a version to publish binaries to GitHub Releases:
 
 ```bash
-git tag -a v0.31.0 -m "v0.31.0"
-git push origin v0.31.0
+git tag -a v2.0.0 -m "v2.0.0"
+git push origin v2.0.0
 # → GitHub Actions: test → build 6 binaries → publish to Releases
 ```
 

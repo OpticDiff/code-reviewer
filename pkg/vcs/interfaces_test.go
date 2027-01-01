@@ -3,9 +3,9 @@ package vcs_test
 import (
 	"testing"
 
-	"github.com/OpticDiff/code-reviewer/internal/github"
-	"github.com/OpticDiff/code-reviewer/internal/gitlab"
-	"github.com/OpticDiff/code-reviewer/internal/vcs"
+	"github.com/OpticDiff/code-reviewer/v2/internal/github"
+	"github.com/OpticDiff/code-reviewer/v2/internal/gitlab"
+	"github.com/OpticDiff/code-reviewer/v2/internal/vcs"
 )
 
 // Compile-time checks that implementations satisfy ISP interfaces.
