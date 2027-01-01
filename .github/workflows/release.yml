@@ -91,15 +91,9 @@ jobs:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
-            echo "::error::HOMEBREW_TAP_TOKEN secret is not set. Homebrew cask will not be published."
-            echo ""
-            echo "To fix:"
-            echo "  1. Create a fine-grained PAT at: https://github.com/settings/tokens?type=beta"
-            echo "     - Scope to OpticDiff org, repo: homebrew-tap only"
-            echo "     - Permission: Contents → Read and write"
-            echo "  2. Add it at: https://github.com/OpticDiff/code-reviewer/settings/secrets/actions"
-            echo "     - Secret name: HOMEBREW_TAP_TOKEN"
-            exit 1
+            echo "::warning::HOMEBREW_TAP_TOKEN secret is not set — skipping Homebrew cask publish (--skip=homebrew). Binaries, checksums, cosign, GHCR, and SLSA attestations will still publish."
+            echo "GORELEASER_ARGS=${GORELEASER_ARGS} --skip=homebrew" >> "${GITHUB_ENV}"
+            exit 0
           fi
 
           # Validate the token can access the tap repo.
