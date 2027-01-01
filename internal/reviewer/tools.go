@@ -107,19 +107,19 @@ func (r *ToolRegistry) readFile(ctx context.Context, args map[string]any) ToolRe
 	}
 	defer f.Close() //nolint:errcheck
 
-	const maxRead = 32768 + 64 // extra margin for UTF-8 boundary
-	buf := make([]byte, maxRead)
-	n, _ := io.ReadFull(f, buf) //nolint:errcheck
-	content := buf[:n]
+	const maxReadBytes = 32768
+	buf, err := io.ReadAll(io.LimitReader(f, maxReadBytes+4)) // extra margin for UTF-8 boundary
+	if err != nil {
+		return ToolResult{Tool: "read_file", Error: fmt.Sprintf("failed to read file: %v", err)}
+	}
+	content := buf
 
-	// Ensure we end on a UTF-8 boundary.
-	truncated := n >= maxRead
+	// Ensure we end on a UTF-8 boundary and never exceed 32 KiB.
+	truncated := len(content) > maxReadBytes
 	if truncated {
+		content = content[:maxReadBytes]
 		for len(content) > 0 && !utf8.Valid(content) {
 			content = content[:len(content)-1]
-		}
-		if len(content) > 32768 {
-			content = content[:32768]
 		}
 	}
 
@@ -213,6 +213,14 @@ func (r *ToolRegistry) findDefinition(ctx context.Context, args map[string]any) 
 
 		if len(matches) >= 10 {
 			return filepath.SkipAll
+		}
+
+		if d.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
+
+		if !strings.HasPrefix(path, absRoot+string(filepath.Separator)) && path != absRoot {
+			return nil
 		}
 
 		if d.IsDir() {

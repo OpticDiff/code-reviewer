@@ -40,6 +40,32 @@ type CaseScore struct {
 	FalsePos []string // titles of false positive findings
 }
 
+const maxLineTolerance = 3
+
+func lineMatches(expectedLine, expectedOldLine, actualLine, actualOldLine int) bool {
+	expRemoved := expectedLine <= 0 && expectedOldLine > 0
+	actRemoved := actualLine <= 0 && actualOldLine > 0
+	if expRemoved {
+		if !actRemoved {
+			return false
+		}
+		return math.Abs(float64(expectedOldLine-actualOldLine)) <= maxLineTolerance
+	}
+	if expectedOldLine > 0 && expectedLine > 0 {
+		if actualLine > 0 && math.Abs(float64(expectedLine-actualLine)) <= maxLineTolerance {
+			return true
+		}
+		if actualOldLine > 0 && math.Abs(float64(expectedOldLine-actualOldLine)) <= maxLineTolerance {
+			return true
+		}
+		return false
+	}
+	if actRemoved {
+		return false
+	}
+	return math.Abs(float64(expectedLine-actualLine)) <= maxLineTolerance
+}
+
 func BenchMatch(expected dataset.ExpectedFinding, actual model.Finding) bool {
 	if expected.File != actual.File {
 		return false
@@ -47,10 +73,10 @@ func BenchMatch(expected dataset.ExpectedFinding, actual model.Finding) bool {
 	if expected.Category != "" && !strings.EqualFold(expected.Category, actual.Category) {
 		return false
 	}
-	if math.Abs(float64(expected.Line-actual.Line)) > 5 {
+	if expected.RuleID != "" && !strings.EqualFold(expected.RuleID, actual.RuleName) {
 		return false
 	}
-	return true
+	return lineMatches(expected.Line, expected.OldLine, actual.Line, actual.OldLine)
 }
 
 func MatchFalsePositive(expected dataset.FalsePositive, actual model.Finding) bool {
@@ -60,10 +86,10 @@ func MatchFalsePositive(expected dataset.FalsePositive, actual model.Finding) bo
 	if expected.Category != "" && !strings.EqualFold(expected.Category, actual.Category) {
 		return false
 	}
-	if math.Abs(float64(expected.Line-actual.Line)) > 5 {
+	if expected.RuleID != "" && !strings.EqualFold(expected.RuleID, actual.RuleName) {
 		return false
 	}
-	return true
+	return lineMatches(expected.Line, expected.OldLine, actual.Line, actual.OldLine)
 }
 
 func ScoreCase(result runner.CaseResult) CaseScore {
@@ -164,14 +190,14 @@ func addScores(a, b Score) Score {
 }
 
 func calculateDerived(s Score) Score {
-	if s.TruePositives+s.FalsePositives > 0 {
-		s.Precision = float64(s.TruePositives) / float64(s.TruePositives+s.FalsePositives)
+	if denom := s.TruePositives + s.FalsePositives + s.Noise; denom > 0 {
+		s.Precision = float64(s.TruePositives) / float64(denom)
 	}
-	if s.TruePositives+s.FalseNegatives > 0 {
-		s.Recall = float64(s.TruePositives) / float64(s.TruePositives+s.FalseNegatives)
+	if denom := s.TruePositives + s.FalseNegatives; denom > 0 {
+		s.Recall = float64(s.TruePositives) / float64(denom)
 	}
-	if s.Precision+s.Recall > 0 {
-		s.F1 = 2 * (s.Precision * s.Recall) / (s.Precision + s.Recall)
+	if denom := s.Precision + s.Recall; denom > 0 {
+		s.F1 = 2 * (s.Precision * s.Recall) / denom
 	}
 	return s
 }

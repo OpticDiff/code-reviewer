@@ -166,3 +166,14 @@ func TestFileDiff_LineCount(t *testing.T) {
 		t.Errorf("LineCount() = %d, want 5", count)
 	}
 }
+
+func TestParse_BareAtAtDoesNotPanic(t *testing.T) {
+	for _, input := range []string{
+		"diff --git a/a.go b/a.go\n@@\n",
+		"diff --git a/a.go b/a.go\n@@ \n",
+	} {
+		if _, err := Parse(strings.NewReader(input)); err == nil {
+			t.Errorf("expected error for malformed hunk header %q, got nil", input)
+		}
+	}
+}
