@@ -124,6 +124,7 @@ func Parse(r io.Reader) ([]FileDiff, error) {
 
 	var diffs []FileDiff
 	var current *FileDiff
+	var sawOldHeader bool
 	var sawSkippedBeforeHeader bool
 	var headerSkipReason string
 
@@ -131,6 +132,7 @@ func Parse(r io.Reader) ([]FileDiff, error) {
 		if current != nil {
 			diffs = append(diffs, *current)
 			current = nil
+			sawOldHeader = false
 		}
 	}
 
@@ -193,7 +195,7 @@ func Parse(r io.Reader) ([]FileDiff, error) {
 		// Accept headerless unified diffs beginning with "--- " when not inside
 		// an active (incomplete) hunk.
 		if !inIncompleteHunk() && strings.HasPrefix(metaLine, "--- ") {
-			if current == nil || len(current.Hunks) > 0 {
+			if current == nil || len(current.Hunks) > 0 || sawOldHeader {
 				flush()
 				current = &FileDiff{}
 				if sawSkippedBeforeHeader {
@@ -203,6 +205,7 @@ func Parse(r io.Reader) ([]FileDiff, error) {
 					headerSkipReason = ""
 				}
 			}
+			sawOldHeader = true
 			p, isDevNull := parseUnifiedHeaderPath(strings.TrimPrefix(metaLine, "--- "), "a/")
 			if isDevNull {
 				current.OldPath = ""
